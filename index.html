@@ -1,0 +1,3556 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fitness Tracker — Pesate, Calorie &amp; PowerTracker</title>
+  <!-- Font Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Vue 3 (global prod build) -->
+  <script src="https://unpkg.com/vue@3.4.38/dist/vue.global.prod.js"></script>
+  <!-- Apache ECharts -->
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+  <style>
+    :root {
+      --md-sys-color-surface: #f3f6fb;
+      --md-sys-color-surface-container: #ffffff;
+      --md-sys-color-surface-container-low: #f8fafc;
+      --md-sys-color-outline-variant: #e2e8f0;
+
+      /* Palette centralizzata: accento UI blu freddo sobrio, alzate SBD e grigi testo */
+      --color-accent: #1b5e9e;
+      --color-accent-hover: #154c82;
+      --color-accent-soft: #eef5fc;
+      --color-accent-soft-hover: #e0eefb;
+      --color-accent-border: #bfd8f2;
+      --color-accent-strong: #123e6b;
+      --color-accent-dark-text: #93c5fd;
+
+      --color-squat: #0d9488;
+      --color-bench: #4f46e5;
+      --color-deadlift: #f59e0b;
+
+      --color-text-primary: #0f172a;
+      --color-text-secondary: #475569; /* contrasto 7,58:1 su bianco, 6,92:1 su slate-100 */
+      --color-text-muted: #526074;     /* contrasto 6,39:1 su bianco, 6,11:1 su slate-50 */
+    }
+    html, body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--md-sys-color-surface);
+      background-image:
+        radial-gradient(at 0% 0%, rgba(27, 94, 158, 0.07) 0px, transparent 45%),
+        radial-gradient(at 100% 0%, rgba(13, 148, 136, 0.06) 0px, transparent 40%);
+      color: var(--color-text-primary);
+      -webkit-font-smoothing: antialiased;
+    }
+    .m3-surface {
+      background-color: var(--md-sys-color-surface-container);
+      border: 1px solid var(--md-sys-color-outline-variant);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 6px 20px rgba(27, 94, 158, 0.04);
+    }
+    .m3-card {
+      background-color: var(--md-sys-color-surface-container);
+      border: 1px solid var(--md-sys-color-outline-variant);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03), 0 4px 14px rgba(15, 23, 42, 0.03);
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+    .m3-card:hover {
+      border-color: #cbd5e1;
+      box-shadow: 0 4px 16px rgba(27, 94, 158, 0.07), 0 2px 6px rgba(15, 23, 42, 0.04);
+    }
+    /* Classi semantiche governate dalla palette in :root */
+    .ui-accent-bg {
+      background-color: var(--color-accent);
+      color: #ffffff;
+    }
+    .ui-accent-logo-shadow {
+      box-shadow: 0 4px 10px -1px rgba(27, 94, 158, 0.25);
+    }
+    .ui-accent-text {
+      color: var(--color-accent);
+    }
+    .ui-accent-pill {
+      background-color: var(--color-accent-soft);
+      color: var(--color-accent-strong);
+      border-color: var(--color-accent-border);
+    }
+    button.ui-accent-pill:hover {
+      background-color: var(--color-accent-soft-hover);
+    }
+    .ui-accent-card-active {
+      border-color: var(--color-accent) !important;
+      background-color: var(--color-accent-soft) !important;
+    }
+    .ui-icon-btn {
+      border-color: #e2e8f0;
+      color: var(--color-text-secondary);
+    }
+    .ui-icon-btn:hover,
+    .ui-icon-btn:focus-visible {
+      color: var(--color-accent);
+      border-color: var(--color-accent-border);
+      background-color: var(--color-accent-soft);
+      outline: none;
+    }
+    .ui-focus-accent:focus {
+      outline: none;
+      border-color: var(--color-accent);
+      box-shadow: 0 0 0 2px var(--color-accent-border);
+    }
+    .ui-text-secondary {
+      color: var(--color-text-secondary);
+    }
+    .ui-text-muted {
+      color: var(--color-text-muted);
+    }
+    /* Tema Scuro (Dark Mode) */
+    html.dark {
+      --md-sys-color-surface: #0f1117;
+      --md-sys-color-surface-container: #181b25;
+      --md-sys-color-surface-container-low: #141720;
+      --md-sys-color-outline-variant: #2a2f40;
+      --color-text-secondary: #94a3b8;
+      --color-text-muted: #94a3b8;
+      color-scheme: dark;
+    }
+    html.dark body {
+      background-color: #0f1117;
+      background-image:
+        radial-gradient(at 0% 0%, rgba(27, 94, 158, 0.14) 0px, transparent 45%),
+        radial-gradient(at 100% 0%, rgba(20, 184, 166, 0.08) 0px, transparent 40%);
+      color: #e2e8f0;
+    }
+    html.dark .m3-surface,
+    html.dark .m3-card,
+    html.dark .bg-white {
+      background-color: #181b25 !important;
+      border-color: #2a2f40 !important;
+    }
+    html.dark .m3-card:hover {
+      border-color: #3b4259 !important;
+    }
+    html.dark .bg-slate-50,
+    html.dark .bg-slate-50\/70,
+    html.dark .bg-slate-100,
+    html.dark .bg-slate-100\/90 {
+      background-color: #141720 !important;
+      border-color: #2a2f40 !important;
+    }
+    html.dark .ui-accent-text {
+      color: var(--color-accent-dark-text) !important;
+    }
+    html.dark .ui-accent-pill,
+    html.dark .ui-accent-card-active {
+      background-color: rgba(27, 94, 158, 0.22) !important;
+      border-color: rgba(96, 165, 250, 0.38) !important;
+      color: #bfdbfe !important;
+    }
+    html.dark .ui-icon-btn {
+      border-color: #2a2f40;
+      color: #94a3b8;
+    }
+    html.dark .ui-icon-btn:hover,
+    html.dark .ui-icon-btn:focus-visible {
+      color: #93c5fd;
+      border-color: rgba(96, 165, 250, 0.45);
+      background-color: rgba(27, 94, 158, 0.22);
+    }
+    html.dark .text-slate-900 { color: #f8fafc !important; }
+    html.dark .text-slate-800 { color: #e2e8f0 !important; }
+    html.dark .text-slate-700 { color: #cbd5e1 !important; }
+    html.dark .text-slate-600,
+    html.dark .text-slate-500,
+    html.dark .text-slate-400,
+    html.dark .ui-text-secondary,
+    html.dark .ui-text-muted { color: #94a3b8 !important; }
+    html.dark .border-slate-100,
+    html.dark .border-slate-200,
+    html.dark .border-slate-200\/80 {
+      border-color: #2a2f40 !important;
+    }
+    html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) {
+      border-color: #232838 !important;
+    }
+    html.dark input {
+      background-color: #141720 !important;
+      color: #bfdbfe !important;
+      border-color: #333a4f !important;
+    }
+    html.dark .hover\:bg-slate-50:hover,
+    html.dark .hover\:bg-slate-100:hover,
+    html.dark .hover\:bg-slate-200:hover {
+      background-color: #232838 !important;
+    }
+    /* Fullscreen chart card */
+    .chart-card-fullscreen {
+      position: fixed !important;
+      inset: 1rem !important;
+      z-index: 60 !important;
+      display: flex !important;
+      flex-direction: column !important;
+      margin: 0 !important;
+      max-height: calc(100vh - 2rem) !important;
+    }
+    .chart-card-fullscreen .chart-container {
+      flex: 1 1 auto !important;
+      height: calc(100vh - 10rem) !important;
+      min-height: 360px !important;
+    }
+    [v-cloak] { display: none !important; }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+  <div id="app" v-cloak class="max-w-7xl mx-auto px-3 sm:px-5 lg:px-6 py-4 sm:py-6 space-y-4 sm:space-y-5">
+
+    <!-- Overlay per grafico massimizzato -->
+    <div
+      v-if="fullscreenChart"
+      @click="closeFullscreenChart"
+      class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 transition-opacity"
+    ></div>
+
+    <!-- HEADER PRINCIPALE -->
+    <header class="m3-surface rounded-3xl p-4 sm:p-5 space-y-3.5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <!-- Logo bilanciere + Titolo -->
+        <div class="flex items-center gap-3.5">
+          <div class="w-11 h-11 rounded-2xl ui-accent-bg ui-accent-logo-shadow flex items-center justify-center shrink-0">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6.5 6.5v11" />
+              <path d="M17.5 6.5v11" />
+              <path d="M3.5 9v6" />
+              <path d="M20.5 9v6" />
+              <path d="M6.5 12h11" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 leading-tight">Fitness Tracker</h1>
+            <p class="text-xs sm:text-[13px] ui-text-secondary font-medium">Monitoraggio performance e metriche personali</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Riga controlli: Indicatori sorgenti, Aggiorna, Selettore Periodo, Obiettivo, Tema -->
+      <div class="flex flex-wrap items-center justify-between gap-2.5 pt-2.5 border-t border-slate-100">
+        <!-- Indicatori connessione API -->
+        <div class="flex flex-wrap items-center gap-2">
+          <span
+            class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-3 py-1.5 rounded-full border"
+            :class="bmStatus.state === 'live'
+              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+              : 'bg-amber-50 text-amber-700 border-amber-200'"
+            :title="bmStatus.message"
+          >
+            <span class="w-2 h-2 rounded-full" :class="bmStatus.state === 'live' ? 'bg-emerald-500' : 'bg-amber-500'"></span>
+            BodyMetrics: {{ bmStatus.label }}
+          </span>
+          <span
+            class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-3 py-1.5 rounded-full border"
+            :class="ptStatus.state === 'live'
+              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+              : 'bg-amber-50 text-amber-700 border-amber-200'"
+            :title="ptStatus.message"
+          >
+            <span class="w-2 h-2 rounded-full" :class="ptStatus.state === 'live' ? 'bg-emerald-500' : 'bg-amber-500'"></span>
+            PowerTracker: {{ ptStatus.label }}
+          </span>
+        </div>
+
+        <!-- Azioni destre -->
+        <div class="flex flex-wrap items-center gap-2 ml-auto">
+          <button
+            type="button"
+            @click="syncAll"
+            :disabled="isSyncing"
+            class="inline-flex items-center gap-1.5 text-xs font-bold px-3.5 py-1.5 rounded-full bg-slate-900 text-white hover:bg-slate-800 active:scale-[0.98] disabled:opacity-60 transition cursor-pointer"
+          >
+            <svg :class="['w-3.5 h-3.5', isSyncing ? 'animate-spin' : '']" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
+              <path d="M21 3v5h-5" />
+            </svg>
+            {{ isSyncing ? 'Aggiorno...' : 'Aggiorna' }}
+          </button>
+
+          <!-- Selettore periodo -->
+          <div class="inline-flex items-center p-1 rounded-full bg-slate-100/90 border border-slate-200/80">
+            <button
+              v-for="r in timeRanges"
+              :key="r.value"
+              type="button"
+              @click="selectedRange = r.value"
+              class="text-xs font-bold px-2.5 py-1 rounded-full transition cursor-pointer whitespace-nowrap"
+              :class="selectedRange === r.value
+                ? 'ui-accent-bg shadow-sm'
+                : 'text-slate-600 hover:text-slate-900'"
+            >
+              {{ r.label }}
+            </button>
+          </div>
+
+          <!-- Bottone Obiettivo compatto (senza scritta "Obiettivo:") -->
+          <button
+            type="button"
+            @click="isGoalModalOpen = true"
+            title="Cambia obiettivo"
+            class="inline-flex items-center gap-1.5 text-[11px] font-bold px-3.5 py-1.5 rounded-full border ui-accent-pill active:scale-[0.98] transition cursor-pointer whitespace-nowrap"
+          >
+            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10" />
+              <circle cx="12" cy="12" r="6" />
+              <circle cx="12" cy="12" r="2" />
+            </svg>
+            <span>{{ activeGoalConfig.label }}</span>
+          </button>
+
+          <!-- Bottone Token API (lucchetto) -->
+          <button
+            type="button"
+            @click="openTokenModal"
+            :title="apiToken ? 'Token API configurato (clicca per gestire)' : 'Configura Token API'"
+            :aria-label="apiToken ? 'Token API configurato' : 'Configura Token API'"
+            class="w-8 h-8 rounded-full flex items-center justify-center border active:scale-[0.96] transition cursor-pointer shrink-0"
+            :class="(bmStatus.unauthorized || ptStatus.unauthorized)
+              ? 'border-amber-400 bg-amber-50 text-amber-700 hover:bg-amber-100'
+              : apiToken
+                ? 'ui-accent-pill'
+                : 'border-slate-200/80 bg-slate-100/90 text-slate-700 hover:bg-slate-200'"
+          >
+            <svg v-if="apiToken" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+            </svg>
+            <svg v-else class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+              <path d="M7 11V7a5 5 0 0 1 9.9-1" />
+            </svg>
+          </button>
+
+          <!-- Bottone Cambio Tema Chiaro / Scuro -->
+          <button
+            type="button"
+            @click="toggleTheme"
+            :title="isDarkMode ? 'Passa al tema chiaro' : 'Passa al tema scuro'"
+            :aria-label="isDarkMode ? 'Passa al tema chiaro' : 'Passa al tema scuro'"
+            class="w-8 h-8 rounded-full flex items-center justify-center border border-slate-200/80 bg-slate-100/90 text-slate-700 hover:bg-slate-200 active:scale-[0.96] transition cursor-pointer shrink-0"
+          >
+            <svg v-if="isDarkMode" class="w-4 h-4 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+            </svg>
+            <svg v-else class="w-4 h-4 text-slate-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- BANNER FALLBACK (solo se almeno una sorgente è in errore) -->
+    <div
+      v-if="bmStatus.state === 'fallback' || ptStatus.state === 'fallback'"
+      class="rounded-2xl border border-amber-200 bg-amber-50/90 px-4 py-3 text-xs text-amber-900 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+    >
+      <div class="space-y-0.5">
+        <div v-if="bmStatus.state === 'fallback'">
+          <strong>BodyMetrics API (fallback attivo):</strong> {{ bmStatus.message }}
+        </div>
+        <div v-if="ptStatus.state === 'fallback'">
+          <strong>PowerTracker API (fallback attivo):</strong> {{ ptStatus.message }}
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <button
+          v-if="bmStatus.unauthorized || ptStatus.unauthorized"
+          type="button"
+          @click="openTokenModal"
+          class="inline-flex items-center gap-1.5 text-[11px] font-bold px-3 py-1 rounded-full bg-amber-600 text-white hover:bg-amber-700 transition cursor-pointer"
+        >
+          Inserisci / verifica token
+        </button>
+        <span class="text-[11px] font-medium text-amber-700">I dati mostrati per la sorgente in errore sono di esempio.</span>
+      </div>
+    </div>
+
+    <!-- GRIGLIA KPI (4 CARD) -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5 sm:gap-4">
+      <!-- KPI 1: Media 7g / Peso attuale -->
+      <article class="m3-card rounded-2xl p-4 flex flex-col justify-between gap-2 relative">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold ui-text-secondary">Media 7g / Peso attuale</span>
+          <div class="flex items-center gap-1.5">
+            <span v-if="kpis.lastDateFormatted" class="text-[11px] font-bold px-2 py-0.5 rounded-full border ui-accent-pill">
+              {{ kpis.lastDateFormatted }}
+            </span>
+            <button
+              type="button"
+              @click="openKpiInfo('peso')"
+              title="Informazioni KPI"
+              class="w-5 h-5 rounded-full border ui-icon-btn flex items-center justify-center text-[10px] font-bold transition cursor-pointer"
+            >i</button>
+          </div>
+        </div>
+        <div class="flex items-baseline justify-between gap-2">
+          <div class="flex items-baseline gap-1">
+            <span class="text-2xl sm:text-[28px] font-extrabold tracking-tight ui-accent-text">
+              {{ kpis.sma7 !== null ? fmt(kpis.sma7, 2) : '—' }}
+            </span>
+            <span class="text-xs font-bold ui-accent-text">kg</span>
+          </div>
+          <div class="text-right">
+            <div class="text-xs font-bold text-slate-800">
+              Ultima: {{ kpis.lastWeight !== null ? fmt(kpis.lastWeight, 2) + ' kg' : '—' }}
+            </div>
+            <div v-if="kpis.deltaVs7d !== null" class="text-[11px] font-semibold" :class="kpis.deltaVs7d >= 0 ? 'text-amber-600' : 'text-emerald-600'">
+              {{ kpis.deltaVs7d >= 0 ? '+' : '' }}{{ fmt(kpis.deltaVs7d, 2) }} kg vs 7g
+            </div>
+          </div>
+        </div>
+        <div class="text-[11px] ui-text-secondary pt-1 border-t border-slate-100">
+          Sorgente: <strong class="text-slate-700">{{ bmStatus.state === 'live' ? 'Live' : 'Esempio' }}</strong> · {{ filteredWeighings.length }} pesate nel periodo
+        </div>
+      </article>
+
+      <!-- KPI 2: Variazione peso + Stato Obiettivo (finestra fissa 30g) -->
+      <article class="m3-card rounded-2xl p-4 flex flex-col justify-between gap-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold ui-text-secondary">Variazione peso ({{ fixedWindowWeightTrend.shortLabel }})</span>
+          <div class="flex items-center gap-1.5">
+            <span
+              class="text-[11px] font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap"
+              :class="weightTrendStatus.badgeClass"
+            >
+              {{ weightTrendStatus.label }}
+            </span>
+            <button
+              type="button"
+              @click="openKpiInfo('variazione')"
+              title="Informazioni KPI"
+              class="w-5 h-5 rounded-full border ui-icon-btn flex items-center justify-center text-[10px] font-bold transition cursor-pointer"
+            >i</button>
+          </div>
+        </div>
+        <div class="flex items-baseline justify-between gap-2">
+          <div class="flex items-baseline gap-1">
+            <span class="text-2xl sm:text-[28px] font-extrabold tracking-tight text-slate-900">
+              {{ fixedWindowWeightTrend.weeklyRate !== null ? (fixedWindowWeightTrend.weeklyRate >= 0 ? '+' : '') + fmt(fixedWindowWeightTrend.weeklyRate, 2) : '—' }}
+            </span>
+            <span class="text-xs font-semibold ui-text-secondary">kg/sett</span>
+          </div>
+          <div class="text-xs font-bold text-slate-700">
+            {{ fixedWindowWeightTrend.totalDelta !== null ? (fixedWindowWeightTrend.totalDelta >= 0 ? '+' : '') + fmt(fixedWindowWeightTrend.totalDelta, 2) + ' kg tot' : '—' }}
+          </div>
+        </div>
+        <div class="text-[11px] ui-text-secondary pt-1 border-t border-slate-100">
+          Finestra fissa {{ fixedWindowWeightTrend.shortLabel }} · Target: <strong class="text-slate-700">{{ weightTrendTargetText }}</strong>
+        </div>
+      </article>
+
+      <!-- KPI 3: Calorie medie & TDEE adattivo -->
+      <article class="m3-card rounded-2xl p-4 flex flex-col justify-between gap-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold ui-text-secondary">Calorie medie</span>
+          <div class="flex items-center gap-1.5">
+            <span
+              v-if="kpis.tdeeDelta !== null"
+              class="text-[11px] font-bold px-2.5 py-0.5 rounded-full"
+              :class="kpis.tdeeDelta >= 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'"
+            >
+              {{ kpis.tdeeDelta >= 0 ? '+' : '' }}{{ Math.round(kpis.tdeeDelta) }} kcal/g
+            </span>
+            <button
+              type="button"
+              @click="openKpiInfo('calorie')"
+              title="Informazioni KPI"
+              class="w-5 h-5 rounded-full border ui-icon-btn flex items-center justify-center text-[10px] font-bold transition cursor-pointer"
+            >i</button>
+          </div>
+        </div>
+        <div class="flex items-baseline justify-between gap-2">
+          <div class="flex items-baseline gap-1">
+            <span class="text-2xl sm:text-[28px] font-extrabold tracking-tight text-slate-900">
+              {{ kpis.avgKcal !== null ? Math.round(kpis.avgKcal) : '—' }}
+            </span>
+            <span class="text-xs font-semibold ui-text-secondary">kcal</span>
+          </div>
+          <div class="text-right text-xs font-bold ui-accent-text">
+            <template v-if="kpis.estimatedTDEE !== null">
+              TDEE ~{{ Math.round(kpis.estimatedTDEE) }}
+            </template>
+            <template v-else>
+              <span class="ui-text-muted font-medium text-[11px]">TDEE: dati insuff.</span>
+            </template>
+          </div>
+        </div>
+        <div class="text-[11px] ui-text-secondary pt-1 border-t border-slate-100">
+          {{ kpis.tdeeWindowLabel }} · Prot: <strong class="text-slate-700">{{ kpis.avgProtPerKg !== null ? fmt(kpis.avgProtPerKg, 2) + ' g/kg' : '—' }}</strong>
+        </div>
+      </article>
+
+      <!-- KPI 4: Totale e1RM stimato (SBD) -->
+      <article class="m3-card rounded-2xl p-4 flex flex-col justify-between gap-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold ui-text-secondary">Totale e1RM stimato (SBD)</span>
+          <div class="flex items-center gap-1.5">
+            <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700">
+              {{ kpis.sessionCount }} sedute
+            </span>
+            <button
+              type="button"
+              @click="openKpiInfo('sbd')"
+              title="Informazioni KPI"
+              class="w-5 h-5 rounded-full border ui-icon-btn flex items-center justify-center text-[10px] font-bold transition cursor-pointer"
+            >i</button>
+          </div>
+        </div>
+        <div class="flex items-baseline justify-between gap-2">
+          <div class="flex items-baseline gap-1">
+            <span class="text-2xl sm:text-[28px] font-extrabold tracking-tight text-slate-900">
+              {{ kpis.totalE1RM !== null ? fmt(kpis.totalE1RM, 1) : '—' }}
+            </span>
+            <span class="text-xs font-semibold ui-text-secondary">kg</span>
+          </div>
+          <div class="text-xs font-bold text-slate-700">
+            Vol: {{ kpis.totalTonnageTons !== null ? fmt(kpis.totalTonnageTons, 1) + ' t' : '—' }}
+          </div>
+        </div>
+        <div class="text-[11px] ui-text-secondary pt-1 border-t border-slate-100">
+          Testati: <strong class="text-slate-700">{{ fmt(totalTested1RM, 1) }} kg</strong> · Analisi {{ ptStatus.state === 'live' ? 'Live' : 'Esempio' }}
+        </div>
+      </article>
+    </section>
+
+    <!-- CONTENITORE PRINCIPALE A TAB -->
+    <section class="m3-surface rounded-3xl overflow-hidden">
+      <!-- Tab Bar M3 -->
+      <div class="flex items-center gap-1 sm:gap-2 px-4 sm:px-6 border-b border-slate-100 overflow-x-auto">
+        <button
+          v-for="tab in tabs"
+          :key="tab.id"
+          type="button"
+          @click="activeTab = tab.id"
+          class="relative px-3.5 sm:px-4 py-3.5 text-sm font-bold transition whitespace-nowrap cursor-pointer"
+          :class="activeTab === tab.id ? 'ui-accent-text' : 'ui-text-secondary hover:text-slate-900'"
+        >
+          {{ tab.label }}
+          <span
+            v-if="activeTab === tab.id"
+            class="absolute bottom-0 left-3 right-3 h-[3px] rounded-t-full ui-accent-bg"
+          ></span>
+        </button>
+      </div>
+
+      <!-- TAB 1: PESO & TREND -->
+      <div v-show="activeTab === 'peso'" class="p-4 sm:p-6 space-y-5">
+        <p class="text-xs sm:text-[13px] ui-text-secondary">
+          <strong class="text-slate-700">Peso &amp; Trend:</strong> Monitora il peso giornaliero affiancato dalla media mobile a 7 giorni e dalla linea di trend lineare. A destra la volatilità settimanale Min–Max–Media mostra l'escursione in kg di ogni settimana.
+        </p>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5">
+          <!-- Grafico 1: Peso giornaliero -->
+          <div
+            class="m3-card rounded-2xl p-4 lg:col-span-2 flex flex-col"
+            :class="{ 'chart-card-fullscreen': fullscreenChart === 'weightTrend' }"
+          >
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Peso giornaliero, Media mobile 7g &amp; Trend</h3>
+                <p class="text-[11px] ui-text-secondary">
+                  Finestra: {{ activeRangeLabel }}<template v-if="weightStats.scaleText"> · {{ weightStats.scaleText }}</template>
+                </p>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" @click="openChartInfo('weightTrend')" title="Spiegazione grafico" class="w-7 h-7 rounded-full border ui-icon-btn flex items-center justify-center text-xs font-bold transition cursor-pointer">i</button>
+                <button type="button" @click="toggleFullscreenChart('weightTrend')" :title="fullscreenChart === 'weightTrend' ? 'Riduci' : 'Schermo intero'" class="w-7 h-7 rounded-full border ui-icon-btn flex items-center justify-center transition cursor-pointer">
+                  <svg v-if="fullscreenChart !== 'weightTrend'" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+                  <svg v-else class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M10 14l-7 7"/></svg>
+                </button>
+              </div>
+            </div>
+            <div ref="weightTrendEl" class="chart-container w-full h-72 sm:h-80"></div>
+          </div>
+
+          <!-- Grafico 2: Volatilità settimanale -->
+          <div
+            class="m3-card rounded-2xl p-4 flex flex-col"
+            :class="{ 'chart-card-fullscreen': fullscreenChart === 'weeklyMinMax' }"
+          >
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Volatilità settimanale</h3>
+                <p class="text-[11px] ui-text-secondary">Escursione Min–Max (barra) e Media (punto) in kg</p>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" @click="openChartInfo('weeklyMinMax')" title="Spiegazione grafico" class="w-7 h-7 rounded-full border ui-icon-btn flex items-center justify-center text-xs font-bold transition cursor-pointer">i</button>
+                <button type="button" @click="toggleFullscreenChart('weeklyMinMax')" :title="fullscreenChart === 'weeklyMinMax' ? 'Riduci' : 'Schermo intero'" class="w-7 h-7 rounded-full border ui-icon-btn flex items-center justify-center transition cursor-pointer">
+                  <svg v-if="fullscreenChart !== 'weeklyMinMax'" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+                  <svg v-else class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M10 14l-7 7"/></svg>
+                </button>
+              </div>
+            </div>
+            <div ref="weeklyMinMaxEl" class="chart-container w-full h-72 sm:h-80"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: CALORIE & MACRO -->
+      <div v-show="activeTab === 'calorie'" class="p-4 sm:p-6 space-y-5">
+        <p class="text-xs sm:text-[13px] ui-text-secondary">
+          <strong class="text-slate-700">Calorie &amp; Macro:</strong> Confronto tra calorie giornaliere registrate e somma teorica dei macronutrienti (4P + 4C + 9G), con fascia del range proteico ideale <strong>1,6–2,2 g/kg</strong> calcolato sul peso attuale.
+        </p>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5">
+          <!-- Grafico 3: Calorie giornaliere vs teoriche -->
+          <div
+            class="m3-card rounded-2xl p-4 lg:col-span-2 flex flex-col"
+            :class="{ 'chart-card-fullscreen': fullscreenChart === 'kcalDaily' }"
+          >
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Calorie giornaliere vs Teoriche (4P+4C+9G)</h3>
+                <p class="text-[11px] ui-text-secondary">
+                  Target proteico (1,6–2,2 g/kg):
+                  <strong class="ui-accent-text">{{ Math.round(minProtG) }}–{{ Math.round(maxProtG) }} g</strong>
+                  ({{ Math.round(minProtKcal) }}–{{ Math.round(maxProtKcal) }} kcal)
+                </p>
+                <p v-if="calorieCoverageNote" class="text-[11px] text-amber-700 font-medium mt-0.5">
+                  {{ calorieCoverageNote }}
+                </p>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" @click="openChartInfo('kcalDaily')" title="Spiegazione grafico" class="w-7 h-7 rounded-full border ui-icon-btn flex items-center justify-center text-xs font-bold transition cursor-pointer">i</button>
+                <button type="button" @click="toggleFullscreenChart('kcalDaily')" :title="fullscreenChart === 'kcalDaily' ? 'Riduci' : 'Schermo intero'" class="w-7 h-7 rounded-full border ui-icon-btn flex items-center justify-center transition cursor-pointer">
+                  <svg v-if="fullscreenChart !== 'kcalDaily'" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+                  <svg v-else class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M10 14l-7 7"/></svg>
+                </button>
+              </div>
+            </div>
+            <div ref="kcalDailyEl" class="chart-container w-full h-72 sm:h-80"></div>
+          </div>
+
+          <!-- Grafico 4: Ripartizione media macro -->
+          <div
+            class="m3-card rounded-2xl p-4 flex flex-col"
+            :class="{ 'chart-card-fullscreen': fullscreenChart === 'macrosAvg' }"
+          >
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Ripartizione media macro</h3>
+                <p class="text-[11px] ui-text-secondary">Quota calorica (%) e grammi medi giornalieri</p>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" @click="openChartInfo('macrosAvg')" title="Spiegazione grafico" class="w-7 h-7 rounded-full border ui-icon-btn flex items-center justify-center text-xs font-bold transition cursor-pointer">i</button>
+                <button type="button" @click="toggleFullscreenChart('macrosAvg')" :title="fullscreenChart === 'macrosAvg' ? 'Riduci' : 'Schermo intero'" class="w-7 h-7 rounded-full border ui-icon-btn flex items-center justify-center transition cursor-pointer">
+                  <svg v-if="fullscreenChart !== 'macrosAvg'" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+                  <svg v-else class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M10 14l-7 7"/></svg>
+                </button>
+              </div>
+            </div>
+            <div ref="macrosAvgEl" class="chart-container w-full h-72 sm:h-80"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: ALLENAMENTO & FORZA -->
+      <div v-show="activeTab === 'forza'" class="p-4 sm:p-6 space-y-5">
+        <!-- Massimali testati modificabili -->
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-50/70 border border-slate-200/80">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-bold text-slate-600 mr-1">Filtro alzata:</span>
+            <button
+              v-for="opt in liftFilterOptions"
+              :key="opt"
+              type="button"
+              @click="selectedLiftFilter = opt"
+              class="text-xs font-bold px-3 py-1 rounded-full transition cursor-pointer"
+              :class="selectedLiftFilter === opt
+                ? 'ui-accent-bg shadow-sm'
+                : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'"
+            >
+              {{ opt }}
+            </button>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span class="font-bold ui-text-secondary">1RM Testati (kg):</span>
+            <label v-for="lift in mainLifts" :key="lift" class="inline-flex items-center gap-1">
+              <span class="w-2.5 h-2.5 rounded-full" :style="{ backgroundColor: liftColors[lift] }"></span>
+              <span class="font-semibold text-slate-600">{{ lift.split(' ')[0] }}</span>
+              <input
+                type="number"
+                step="0.5"
+                min="0"
+                v-model.number="tested1RMs[lift]"
+                @change="saveTested1RMs"
+                class="w-16 px-2 py-1 rounded-lg border border-slate-200 bg-white text-slate-900 font-bold text-xs text-right ui-focus-accent"
+              />
+            </label>
+          </div>
+        </div>
+
+        <!-- Grafico principale a tutta larghezza: Progressione e1RM nel tempo -->
+        <div
+          class="m3-card rounded-2xl p-4 flex flex-col"
+          :class="{ 'chart-card-fullscreen': fullscreenChart === 'e1rmProgressionChart' }"
+        >
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">Progressione e1RM nel tempo (Epley)</h3>
+              <p class="text-[11px] ui-text-secondary">
+                <template v-if="e1rmViewMode === 'lifts'">Massimo e1RM per seduta (solo alzate principali) vs 1RM testati</template>
+                <template v-else>Totale SBD nel tempo (somma ultimi e1RM noti) vs Totale testato ({{ fmt(totalTested1RM, 1) }} kg)</template>
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <div class="inline-flex rounded-full bg-slate-100 p-0.5 border border-slate-200/80 mr-1">
+                <button
+                  type="button"
+                  @click="e1rmViewMode = 'lifts'"
+                  class="px-2.5 py-1 rounded-full text-[11px] font-bold transition cursor-pointer"
+                  :class="e1rmViewMode === 'lifts' ? 'bg-white ui-accent-text shadow-sm' : 'text-slate-600 hover:text-slate-900'"
+                >
+                  Singole alzate
+                </button>
+                <button
+                  type="button"
+                  @click="e1rmViewMode = 'total'"
+                  class="px-2.5 py-1 rounded-full text-[11px] font-bold transition cursor-pointer"
+                  :class="e1rmViewMode === 'total' ? 'bg-white ui-accent-text shadow-sm' : 'text-slate-600 hover:text-slate-900'"
+                >
+                  Totale SBD
+                </button>
+              </div>
+              <button type="button" @click="openChartInfo('e1rmProgressionChart')" title="Spiegazione grafico" class="w-7 h-7 rounded-full border ui-icon-btn flex items-center justify-center text-xs font-bold transition cursor-pointer">i</button>
+              <button type="button" @click="toggleFullscreenChart('e1rmProgressionChart')" :title="fullscreenChart === 'e1rmProgressionChart' ? 'Riduci' : 'Schermo intero'" class="w-7 h-7 rounded-full border ui-icon-btn flex items-center justify-center transition cursor-pointer">
+                <svg v-if="fullscreenChart !== 'e1rmProgressionChart'" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+                <svg v-else class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M10 14l-7 7"/></svg>
+              </button>
+            </div>
+          </div>
+          <div ref="e1rmProgressionChartEl" class="chart-container w-full h-72 sm:h-80"></div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
+          <!-- Grafico Volume settimanale -->
+          <div
+            class="m3-card rounded-2xl p-4 flex flex-col"
+            :class="{ 'chart-card-fullscreen': fullscreenChart === 'weeklyVolumeChart' }"
+          >
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Volume settimanale (tonnellate)</h3>
+                <p class="text-[11px] ui-text-secondary">Tonnellaggio impilato per settimana ISO (Squat · Panca · Stacco)</p>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button
+                  v-if="selectedLiftFilter === 'Tutte'"
+                  type="button"
+                  @click="includeOtherVolume = !includeOtherVolume"
+                  class="px-2.5 py-1 rounded-full text-[11px] font-bold border transition cursor-pointer"
+                  :class="includeOtherVolume ? 'bg-slate-700 text-white border-slate-700' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'"
+                  title="Includi varianti e accessori in un segmento grigio Altro"
+                >
+                  {{ includeOtherVolume ? 'Altro: incluso' : '+ Altro' }}
+                </button>
+                <button type="button" @click="openChartInfo('weeklyVolumeChart')" title="Spiegazione grafico" class="w-7 h-7 rounded-full border ui-icon-btn flex items-center justify-center text-xs font-bold transition cursor-pointer">i</button>
+                <button type="button" @click="toggleFullscreenChart('weeklyVolumeChart')" :title="fullscreenChart === 'weeklyVolumeChart' ? 'Riduci' : 'Schermo intero'" class="w-7 h-7 rounded-full border ui-icon-btn flex items-center justify-center transition cursor-pointer">
+                  <svg v-if="fullscreenChart !== 'weeklyVolumeChart'" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+                  <svg v-else class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M10 14l-7 7"/></svg>
+                </button>
+              </div>
+            </div>
+            <div ref="weeklyVolumeChartEl" class="chart-container w-full h-72 sm:h-80"></div>
+          </div>
+
+          <!-- Grafico Carico (% 1RM) vs Ripetizioni -->
+          <div
+            class="m3-card rounded-2xl p-4 flex flex-col"
+            :class="{ 'chart-card-fullscreen': fullscreenChart === 'loadRepsChart' }"
+          >
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Carico (% 1RM testato) vs Ripetizioni</h3>
+                <p class="text-[11px] ui-text-secondary">Ogni punto è una singola serie delle tre alzate principali nel periodo</p>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" @click="openChartInfo('loadRepsChart')" title="Spiegazione grafico" class="w-7 h-7 rounded-full border ui-icon-btn flex items-center justify-center text-xs font-bold transition cursor-pointer">i</button>
+                <button type="button" @click="toggleFullscreenChart('loadRepsChart')" :title="fullscreenChart === 'loadRepsChart' ? 'Riduci' : 'Schermo intero'" class="w-7 h-7 rounded-full border ui-icon-btn flex items-center justify-center transition cursor-pointer">
+                  <svg v-if="fullscreenChart !== 'loadRepsChart'" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+                  <svg v-else class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M10 14l-7 7"/></svg>
+                </button>
+              </div>
+            </div>
+            <div ref="loadRepsChartEl" class="chart-container w-full h-72 sm:h-80"></div>
+          </div>
+        </div>
+
+        <!-- Tabella Allenamenti recenti -->
+        <div class="m3-card rounded-2xl overflow-hidden">
+          <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-900">Allenamenti recenti</h3>
+            <span class="text-[11px] font-semibold ui-text-secondary">Ultime {{ recentLiftsTable.length }} sedute × alzata principale (SBD)</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-slate-50 ui-text-secondary uppercase tracking-wider text-[10px] font-bold">
+                  <th class="px-4 py-2.5">Data</th>
+                  <th class="px-4 py-2.5">Esercizio</th>
+                  <th class="px-4 py-2.5 text-right">Top set</th>
+                  <th class="px-4 py-2.5 text-right">Serie totali</th>
+                  <th class="px-4 py-2.5 text-right">e1RM max (kg)</th>
+                  <th class="px-4 py-2.5 text-right">Tonnellaggio</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                <tr v-for="(row, idx) in recentLiftsTable" :key="row.key || idx" class="hover:bg-slate-50 transition">
+                  <td class="px-4 py-2.5 font-medium text-slate-600 whitespace-nowrap">{{ formatDateIT(row.date) }}</td>
+                  <td class="px-4 py-2.5 font-bold text-slate-800 whitespace-nowrap">
+                    <span class="inline-flex items-center gap-1.5">
+                      <span class="w-2 h-2 rounded-full" :style="{ backgroundColor: liftColors[row.exercise] || '#64748b' }"></span>
+                      {{ row.exercise }}
+                    </span>
+                  </td>
+                  <td class="px-4 py-2.5 text-right text-slate-700 font-medium whitespace-nowrap">{{ fmtSmart(row.topWeight, 1) }} kg × {{ row.topReps }}</td>
+                  <td class="px-4 py-2.5 text-right text-slate-600 whitespace-nowrap">{{ row.totalSets }}</td>
+                  <td class="px-4 py-2.5 text-right font-bold text-slate-900 whitespace-nowrap">{{ fmt(row.maxE1rm, 1) }}</td>
+                  <td class="px-4 py-2.5 text-right font-semibold text-slate-700 whitespace-nowrap">{{ fmtInt(row.tonnage) }} kg</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: RECUPERO -->
+      <div v-show="activeTab === 'recupero'" class="p-4 sm:p-6 space-y-5">
+        <p class="text-xs sm:text-[13px] ui-text-secondary">
+          <strong class="text-slate-700">Recupero:</strong> Monitoraggio settimanale di HRV e frequenza cardiaca a riposo. I giorni con meno di {{ fmtInt(recoveryConstants.minSteps) }} passi (orologio non indossato) sono esclusi automaticamente da medie, bande e grafici.
+        </p>
+
+        <!-- Stato vuoto pulito se la chiave "recupero" manca o è vuota -->
+        <div
+          v-if="!hasRecoveryData"
+          class="m3-card rounded-2xl p-8 sm:p-10 text-center space-y-1.5"
+        >
+          <div class="text-sm font-bold text-slate-800">Nessun dato di recupero disponibile</div>
+          <p class="text-xs ui-text-secondary">I dati compariranno automaticamente non appena la scheda recupero sarà presente nel servizio BodyMetrics.</p>
+        </div>
+
+        <template v-else>
+          <!-- 2 KPI compatte interne alla scheda Recupero (finestre fisse 7g / 30g) -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
+            <!-- KPI Recupero A: HRV media 7 giorni -->
+            <article class="m3-card rounded-2xl p-4 flex flex-col justify-between gap-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-semibold ui-text-secondary">HRV media ({{ recoveryConstants.shortWindowLabel }})</span>
+                <button
+                  type="button"
+                  @click="openKpiInfo('recuperoHrv')"
+                  title="Informazioni KPI"
+                  class="w-5 h-5 rounded-full border ui-icon-btn flex items-center justify-center text-[10px] font-bold transition cursor-pointer"
+                >i</button>
+              </div>
+              <div class="flex items-baseline justify-between gap-2">
+                <template v-if="recoveryKpis.hasEnoughHrv7d">
+                  <div class="flex items-baseline gap-1.5">
+                    <span class="text-2xl sm:text-[28px] font-extrabold tracking-tight text-slate-900">
+                      {{ fmtInt(recoveryKpis.hrv7dAvg) }}
+                    </span>
+                    <span class="text-xs font-semibold ui-text-secondary">ms</span>
+                    <span v-if="recoveryKpis.hrvDeltaText" class="text-xs font-bold text-slate-700 ml-1">
+                      · {{ recoveryKpis.hrvDeltaText }}
+                    </span>
+                  </div>
+                  <div v-if="recoveryKpis.hrv30dAvg !== null" class="text-xs font-bold text-slate-700">
+                    Media {{ recoveryConstants.longWindowLabel }}: {{ fmtInt(recoveryKpis.hrv30dAvg) }} ms
+                  </div>
+                </template>
+                <template v-else>
+                  <span class="text-base sm:text-lg font-bold ui-text-muted">Dati insufficienti</span>
+                </template>
+              </div>
+              <div class="text-[11px] ui-text-secondary pt-1 border-t border-slate-100">
+                Finestra fissa {{ recoveryConstants.shortWindowLabel }} / {{ recoveryConstants.longWindowLabel }} · Giorni validi: <strong class="text-slate-700">{{ recoveryKpis.valid7Count }}/{{ recoveryConstants.shortWindowDays }}</strong><template v-if="recoveryKpis.steps7dAvg !== null"> · Passi medi {{ recoveryConstants.shortWindowLabel }}: <strong class="text-slate-700">{{ fmtInt(recoveryKpis.steps7dAvg) }}/g</strong></template>
+              </div>
+            </article>
+
+            <!-- KPI Recupero B: FC riposo media 7 giorni -->
+            <article class="m3-card rounded-2xl p-4 flex flex-col justify-between gap-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-semibold ui-text-secondary">FC riposo media ({{ recoveryConstants.shortWindowLabel }})</span>
+                <button
+                  type="button"
+                  @click="openKpiInfo('recuperoHr')"
+                  title="Informazioni KPI"
+                  class="w-5 h-5 rounded-full border ui-icon-btn flex items-center justify-center text-[10px] font-bold transition cursor-pointer"
+                >i</button>
+              </div>
+              <div class="flex items-baseline justify-between gap-2">
+                <template v-if="recoveryKpis.hasEnoughHr7d">
+                  <div class="flex items-baseline gap-1.5">
+                    <span class="text-2xl sm:text-[28px] font-extrabold tracking-tight text-slate-900">
+                      {{ fmtInt(recoveryKpis.restingHr7dAvg) }}
+                    </span>
+                    <span class="text-xs font-semibold ui-text-secondary">bpm</span>
+                    <span v-if="recoveryKpis.restingHrDeltaText" class="text-xs font-bold text-slate-700 ml-1">
+                      · {{ recoveryKpis.restingHrDeltaText }}
+                    </span>
+                  </div>
+                  <div v-if="recoveryKpis.restingHr30dAvg !== null" class="text-xs font-bold text-slate-700">
+                    Media {{ recoveryConstants.longWindowLabel }}: {{ fmtInt(recoveryKpis.restingHr30dAvg) }} bpm
+                  </div>
+                </template>
+                <template v-else>
+                  <span class="text-base sm:text-lg font-bold ui-text-muted">Dati insufficienti</span>
+                </template>
+              </div>
+              <div class="text-[11px] ui-text-secondary pt-1 border-t border-slate-100">
+                Finestra fissa {{ recoveryConstants.shortWindowLabel }}<template v-if="recoveryKpis.steps7dAvg !== null"> · Passi medi {{ recoveryConstants.shortWindowLabel }}: <strong class="text-slate-700">{{ fmtInt(recoveryKpis.steps7dAvg) }} passi/g</strong></template><template v-else> · Filtro qualità: ≥ {{ fmtInt(recoveryConstants.minSteps) }} passi</template>
+              </div>
+            </article>
+          </div>
+
+          <!-- Grafici HRV e FC riposo (governati dal selettore periodo globale) -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
+            <!-- Grafico HRV -->
+            <div
+              class="m3-card rounded-2xl p-4 flex flex-col"
+              :class="{ 'chart-card-fullscreen': fullscreenChart === 'hrvChart' }"
+            >
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <div>
+                  <h3 class="text-sm font-bold text-slate-900">HRV giornaliera &amp; Media mobile 7g</h3>
+                  <p class="text-[11px] ui-text-secondary">
+                    Finestra: {{ activeRangeLabel }}<template v-if="recoveryChartData.hrvBandText"> · {{ recoveryChartData.hrvBandText }}</template>
+                  </p>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" @click="openChartInfo('hrvChart')" title="Spiegazione grafico" class="w-7 h-7 rounded-full border ui-icon-btn flex items-center justify-center text-xs font-bold transition cursor-pointer">i</button>
+                  <button type="button" @click="toggleFullscreenChart('hrvChart')" :title="fullscreenChart === 'hrvChart' ? 'Riduci' : 'Schermo intero'" class="w-7 h-7 rounded-full border ui-icon-btn flex items-center justify-center transition cursor-pointer">
+                    <svg v-if="fullscreenChart !== 'hrvChart'" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+                    <svg v-else class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M10 14l-7 7"/></svg>
+                  </button>
+                </div>
+              </div>
+              <div ref="hrvChartEl" class="chart-container w-full h-72 sm:h-80"></div>
+            </div>
+
+            <!-- Grafico FC riposo -->
+            <div
+              class="m3-card rounded-2xl p-4 flex flex-col"
+              :class="{ 'chart-card-fullscreen': fullscreenChart === 'restingHrChart' }"
+            >
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <div>
+                  <h3 class="text-sm font-bold text-slate-900">FC a riposo giornaliera &amp; Media mobile 7g</h3>
+                  <p class="text-[11px] ui-text-secondary">
+                    Finestra: {{ activeRangeLabel }}<template v-if="recoveryChartData.hrScaleText"> · {{ recoveryChartData.hrScaleText }}</template>
+                  </p>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" @click="openChartInfo('restingHrChart')" title="Spiegazione grafico" class="w-7 h-7 rounded-full border ui-icon-btn flex items-center justify-center text-xs font-bold transition cursor-pointer">i</button>
+                  <button type="button" @click="toggleFullscreenChart('restingHrChart')" :title="fullscreenChart === 'restingHrChart' ? 'Riduci' : 'Schermo intero'" class="w-7 h-7 rounded-full border ui-icon-btn flex items-center justify-center transition cursor-pointer">
+                    <svg v-if="fullscreenChart !== 'restingHrChart'" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+                    <svg v-else class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M10 14l-7 7"/></svg>
+                  </button>
+                </div>
+              </div>
+              <div ref="restingHrChartEl" class="chart-container w-full h-72 sm:h-80"></div>
+            </div>
+          </div>
+        </template>
+      </div>
+    </section>
+
+    <!-- DIALOG: TOKEN API -->
+    <div
+      v-if="isTokenModalOpen"
+      @click.self="isTokenModalOpen = false"
+      class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4"
+    >
+      <div class="m3-surface rounded-3xl max-w-md w-full p-5 sm:p-6 space-y-4">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <h2 class="text-base font-extrabold text-slate-900">Token API</h2>
+            <p class="text-xs ui-text-secondary mt-0.5">
+              Inserisci l'<code>API_TOKEN</code> configurato nello script Google Apps Script. Viene salvato solo nel <code>localStorage</code> di questo browser.
+            </p>
+          </div>
+          <button type="button" @click="isTokenModalOpen = false" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center ui-text-secondary cursor-pointer">✕</button>
+        </div>
+
+        <div class="space-y-2">
+          <label for="api-token-input" class="block text-xs font-semibold text-slate-700">API Token</label>
+          <div class="relative flex items-center">
+            <input
+              id="api-token-input"
+              v-model="tokenInput"
+              :type="showTokenPlain ? 'text' : 'password'"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="Incolla qui il tuo API_TOKEN..."
+              @keyup.enter="saveApiToken"
+              class="w-full text-xs sm:text-sm px-3.5 py-2.5 pr-16 rounded-xl border border-slate-200 bg-white text-slate-900 ui-focus-accent"
+            />
+            <button
+              type="button"
+              @click="showTokenPlain = !showTokenPlain"
+              class="absolute right-2 text-[11px] font-semibold px-2 py-1 rounded-lg ui-text-secondary hover:bg-slate-100 cursor-pointer"
+            >
+              {{ showTokenPlain ? 'Nascondi' : 'Mostra' }}
+            </button>
+          </div>
+          <p class="text-[11px] ui-text-muted">
+            Stato attuale:
+            <strong :class="apiToken ? 'text-emerald-600' : 'text-amber-600'">
+              {{ apiToken ? 'Token salvato in localStorage' : 'Nessun token salvato' }}
+            </strong>
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <button
+            v-if="apiToken"
+            type="button"
+            @click="removeApiToken"
+            class="text-xs font-bold px-3.5 py-2 rounded-full border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 transition cursor-pointer"
+          >
+            Rimuovi token
+          </button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button
+              type="button"
+              @click="isTokenModalOpen = false"
+              class="text-xs font-bold px-3.5 py-2 rounded-full border border-slate-200 text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+            >
+              Annulla
+            </button>
+            <button
+              type="button"
+              @click="saveApiToken"
+              class="text-xs font-bold px-4 py-2 rounded-full ui-accent-bg hover:opacity-95 transition cursor-pointer"
+            >
+              Salva e sincronizza
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DIALOG: SELETTORE OBIETTIVO -->
+    <div
+      v-if="isGoalModalOpen"
+      @click.self="isGoalModalOpen = false"
+      class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4"
+    >
+      <div class="m3-surface rounded-3xl max-w-md w-full p-5 sm:p-6 space-y-4">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <h2 class="text-base font-extrabold text-slate-900">Seleziona obiettivo</h2>
+            <p class="text-xs ui-text-secondary mt-0.5">Il KPI della variazione peso verrà valutato su queste soglie settimanali.</p>
+          </div>
+          <button type="button" @click="isGoalModalOpen = false" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center ui-text-secondary cursor-pointer">✕</button>
+        </div>
+        <div class="space-y-2.5">
+          <button
+            v-for="g in goalOptions"
+            :key="g.id"
+            type="button"
+            @click="selectGoal(g.id)"
+            class="w-full text-left p-3.5 rounded-2xl border transition cursor-pointer flex items-center justify-between gap-3"
+            :class="selectedGoal === g.id
+              ? 'ui-accent-card-active'
+              : 'border-slate-200 hover:bg-slate-50'"
+          >
+            <div>
+              <div class="text-sm font-bold text-slate-900">{{ g.label }}</div>
+              <div class="text-xs ui-text-secondary mt-0.5">{{ g.desc }}</div>
+            </div>
+            <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-700 shrink-0">
+              {{ g.rangeText }}
+            </span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- DIALOG: INFO KPI -->
+    <div
+      v-if="activeKpiInfo"
+      @click.self="activeKpiInfo = null"
+      class="fixed inset-0 z-[70] bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4"
+    >
+      <div class="m3-surface rounded-3xl max-w-md w-full p-5 sm:p-6 space-y-4">
+        <div class="flex items-start justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-2xl border ui-accent-pill flex items-center justify-center font-extrabold text-sm">i</div>
+            <div>
+              <h2 class="text-base font-extrabold text-slate-900 leading-tight">{{ activeKpiInfo.title }}</h2>
+              <p class="text-[11px] ui-text-secondary">Guida rapida al KPI</p>
+            </div>
+          </div>
+          <button type="button" @click="activeKpiInfo = null" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center ui-text-secondary cursor-pointer">✕</button>
+        </div>
+        <div class="space-y-3 text-xs leading-relaxed text-slate-600">
+          <div>
+            <div class="text-[10px] font-extrabold uppercase tracking-wider ui-text-muted mb-1">1. Cos'è e cosa mostra</div>
+            <p>{{ activeKpiInfo.what }}</p>
+          </div>
+          <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80">
+            <div class="text-[10px] font-extrabold uppercase tracking-wider ui-text-muted mb-1">2. Come è calcolato</div>
+            <p class="font-medium text-slate-800">{{ activeKpiInfo.formula }}</p>
+          </div>
+          <div>
+            <div
+              v-if="activeKpiInfo.bands && activeKpiInfo.bands.length"
+              class="text-[10px] font-extrabold tracking-wider ui-text-muted mb-1.5"
+            >3. COME LEGGERLO — ritmo in kg/settimana</div>
+            <div
+              v-else
+              class="text-[10px] font-extrabold uppercase tracking-wider ui-text-muted mb-1"
+            >3. Come leggerlo</div>
+            <div v-if="activeKpiInfo.bands && activeKpiInfo.bands.length" class="space-y-1 mb-2.5 p-2 rounded-2xl bg-slate-50 border border-slate-200/80">
+              <div
+                v-for="band in activeKpiInfo.bands"
+                :key="band.id"
+                class="flex items-center justify-between gap-2 text-[11px] px-2.5 py-1.5 rounded-xl transition"
+                :class="weightTrendStatus.id === band.id ? band.activeRowClass : ''"
+              >
+                <span class="inline-flex items-center gap-2 font-bold text-slate-800">
+                  <span class="w-2.5 h-2.5 rounded-full shrink-0" :style="{ backgroundColor: band.dotColor }"></span>
+                  {{ band.label }}
+                </span>
+                <span class="inline-flex items-center justify-end gap-1.5 text-right">
+                  <span :class="weightTrendStatus.id === band.id ? 'font-bold text-slate-800' : 'font-medium text-slate-600'">{{ band.rangeLabel }}</span>
+                  <span
+                    v-if="weightTrendStatus.id === band.id && weightTrendCurrentMarker"
+                    class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold whitespace-nowrap"
+                    :class="band.markerClass"
+                  >{{ weightTrendCurrentMarker }}</span>
+                </span>
+              </div>
+            </div>
+            <p>{{ activeKpiInfo.howToRead }}</p>
+          </div>
+        </div>
+        <div class="flex justify-end pt-1">
+          <button type="button" @click="activeKpiInfo = null" class="px-4 py-2 rounded-full bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 cursor-pointer">Ho capito</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- DIALOG: INFO GRAFICO -->
+    <div
+      v-if="activeChartInfo"
+      @click.self="activeChartInfo = null"
+      class="fixed inset-0 z-[70] bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4"
+    >
+      <div class="m3-surface rounded-3xl max-w-md w-full p-5 sm:p-6 space-y-4">
+        <div class="flex items-start justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-2xl border ui-accent-pill flex items-center justify-center font-extrabold text-sm">i</div>
+            <div>
+              <h2 class="text-base font-extrabold text-slate-900 leading-tight">{{ activeChartInfo.title }}</h2>
+              <p class="text-[11px] ui-text-secondary">Guida rapida alla lettura del grafico</p>
+            </div>
+          </div>
+          <button type="button" @click="activeChartInfo = null" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center ui-text-secondary cursor-pointer">✕</button>
+        </div>
+        <div class="space-y-3 text-xs leading-relaxed text-slate-600">
+          <div>
+            <div class="text-[10px] font-extrabold uppercase tracking-wider ui-text-muted mb-1">1. Cos'è e cosa mostra</div>
+            <p>{{ activeChartInfo.what }}</p>
+          </div>
+          <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80">
+            <div class="text-[10px] font-extrabold uppercase tracking-wider ui-text-muted mb-1">2. Come è costruito</div>
+            <p class="font-medium text-slate-800">{{ activeChartInfo.formula }}</p>
+          </div>
+          <div>
+            <div class="text-[10px] font-extrabold uppercase tracking-wider ui-text-muted mb-1">3. Come leggerlo</div>
+            <p>{{ activeChartInfo.howToRead }}</p>
+          </div>
+        </div>
+        <div class="flex justify-end pt-1">
+          <button type="button" @click="activeChartInfo = null" class="px-4 py-2 rounded-full bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 cursor-pointer">Ho capito</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const { createApp, ref, computed, watch, onMounted, onBeforeUnmount, nextTick } = Vue;
+
+    // Endpoint pubblici Google Apps Script
+    const BODYMETRICS_API_URL = 'https://script.google.com/macros/s/AKfycbxuOe9M444I18FWdTWME7JELrEFWI0HcvUWOoUSI0fIFVTOTQq_Lkcd5VAyyWmErumM/exec';
+    const POWERTRACKER_API_URL = 'https://script.google.com/macros/s/AKfycbwPZS3YajB6mEG08izR-nIlApadMVjk3wSv2QgnLqrEWWwzTF1D-vTkQsY9AiMGDfAG/exec';
+    const STORAGE_KEY_1RM = 'bp_dashboard_tested_1rm_v1';
+    const STORAGE_KEY_GOAL = 'bp_dashboard_selected_goal_v1';
+    const STORAGE_KEY_THEME = 'bp_dashboard_theme_v1';
+    const STORAGE_KEY_API_TOKEN = 'bp_dashboard_api_token_v1';
+
+    // Dati di fallback sicuri
+    function generateFallbackWeighings() {
+      const out = [];
+      const now = new Date();
+      let w = 70.1;
+      for (let i = 15; i >= 0; i--) {
+        const d = new Date(now);
+        d.setDate(d.getDate() - i * 4);
+        w += (Math.sin(i * 1.3) * 0.12) + 0.07;
+        out.push({ date: d.toISOString().slice(0, 10), weight: Number(w.toFixed(2)) });
+      }
+      return out;
+    }
+
+    function generateFallbackCalories() {
+      const out = [];
+      const now = new Date();
+      for (let i = 13; i >= 0; i--) {
+        const d = new Date(now);
+        d.setDate(d.getDate() - i);
+        const prot = 148 + Math.round(Math.sin(i) * 14);
+        const carbs = 265 + Math.round(Math.cos(i) * 28);
+        const fats = 72 + Math.round(Math.sin(i * 0.7) * 8);
+        out.push({
+          date: d.toISOString().slice(0, 10),
+          kcal: prot * 4 + carbs * 4 + fats * 9 + Math.round(Math.sin(i * 2) * 35),
+          prot, carbs, fats
+        });
+      }
+      return out;
+    }
+
+    function generateFallbackLifts() {
+      const lifts = ['Squat', 'Panca piana', 'Stacco da terra'];
+      const base = { 'Squat': 102, 'Panca piana': 84, 'Stacco da terra': 128 };
+      const out = [];
+      const now = new Date();
+      for (let i = 18; i >= 0; i--) {
+        const d = new Date(now);
+        d.setDate(d.getDate() - i * 3);
+        const dateIso = d.toISOString().slice(0, 10);
+        const ex = lifts[i % 3];
+        const baseW = base[ex] + (18 - i) * 0.6;
+        const setCount = 4;
+        for (let s = 1; s <= setCount; s++) {
+          const w = Number((baseW + (s === setCount ? 2.5 : 0)).toFixed(1));
+          const reps = s === setCount ? 3 : 5;
+          out.push({
+            date: dateIso,
+            exercise: ex,
+            category: 'main',
+            isMain: true,
+            setNumber: s,
+            sets: 1,
+            reps,
+            weight: w,
+            rpe: null,
+            e1rm: Number((w * (1 + reps / 30)).toFixed(1)),
+            tonnage: Math.round(reps * w)
+          });
+        }
+      }
+      return out;
+    }
+
+    // Helpers puri riutilizzabili (formattazione IT con separatore migliaia sempre attivo anche a 4 cifre)
+    function fmt(v, dec = 1) {
+      if (v === null || v === undefined || Number.isNaN(Number(v))) return '—';
+      return new Intl.NumberFormat('it-IT', {
+        useGrouping: 'always',
+        minimumFractionDigits: dec,
+        maximumFractionDigits: dec
+      }).format(Number(v));
+    }
+    function fmtSmart(v, maxDec = 1) {
+      if (v === null || v === undefined || Number.isNaN(Number(v))) return '—';
+      return new Intl.NumberFormat('it-IT', {
+        useGrouping: 'always',
+        minimumFractionDigits: 0,
+        maximumFractionDigits: maxDec
+      }).format(Number(v));
+    }
+    function fmtInt(v) {
+      if (v === null || v === undefined || Number.isNaN(Number(v))) return '—';
+      return new Intl.NumberFormat('it-IT', {
+        useGrouping: 'always',
+        maximumFractionDigits: 0
+      }).format(Math.round(Number(v)));
+    }
+    function formatDateIT(iso, fullYear = false) {
+      if (!iso) return '';
+      const p = String(iso).slice(0, 10).split('-');
+      if (p.length !== 3) return iso;
+      return fullYear ? `${p[2]}/${p[1]}/${p[0]}` : `${p[2]}/${p[1]}/${p[0].slice(2)}`;
+    }
+    function parseNum(v) {
+      if (typeof v === 'number') return Number.isFinite(v) ? v : null;
+      if (v === null || v === undefined || v === '') return null;
+      let s = String(v).trim().replace(/\s+/g, '').replace(/[^\d.,-]/g, '');
+      if (!s || s === '-') return null;
+      const hasDot = s.includes('.');
+      const hasComma = s.includes(',');
+      if (hasDot && hasComma) {
+        if (s.lastIndexOf(',') > s.lastIndexOf('.')) {
+          s = s.replace(/\./g, '').replace(',', '.');
+        } else {
+          s = s.replace(/,/g, '');
+        }
+      } else if (hasComma) {
+        s = /^-?\d{1,3}(,\d{3})+$/.test(s) ? s.replace(/,/g, '') : s.replace(',', '.');
+      } else if (hasDot) {
+        s = /^-?\d{1,3}(\.\d{3})+$/.test(s) ? s.replace(/\./g, '') : s;
+      }
+      const n = parseFloat(s);
+      return Number.isFinite(n) ? n : null;
+    }
+    function parseDateISO(v) {
+      if (!v) return null;
+      const s = String(v).trim();
+      if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+      const m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+      if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+      const d = new Date(s);
+      return Number.isNaN(d.getTime()) ? null : d.toISOString().slice(0, 10);
+    }
+    function addDaysISO(iso, deltaDays) {
+      const [y, m, d] = String(iso).slice(0, 10).split('-').map(Number);
+      const dt = new Date(Date.UTC(y, (m || 1) - 1, d || 1));
+      dt.setUTCDate(dt.getUTCDate() + deltaDays);
+      return dt.toISOString().slice(0, 10);
+    }
+    function hexToRgba(hex, alpha = 1) {
+      const h = String(hex || '#64748b').replace('#', '');
+      const full = h.length === 3 ? h.split('').map(c => c + c).join('') : h;
+      const num = parseInt(full, 16);
+      const r = (num >> 16) & 255;
+      const g = (num >> 8) & 255;
+      const b = num & 255;
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+    function getISOWeekInfo(isoDate) {
+      const [y, m, d] = String(isoDate).slice(0, 10).split('-').map(Number);
+      const dt = new Date(Date.UTC(y, (m || 1) - 1, d || 1));
+      const dayNum = dt.getUTCDay() || 7; // 1 = Lun .. 7 = Dom
+      const monday = new Date(dt);
+      monday.setUTCDate(dt.getUTCDate() - dayNum + 1);
+      const sunday = new Date(monday);
+      sunday.setUTCDate(monday.getUTCDate() + 6);
+      const thursday = new Date(dt);
+      thursday.setUTCDate(dt.getUTCDate() + 4 - dayNum);
+      const isoYear = thursday.getUTCFullYear();
+      const yearStart = new Date(Date.UTC(isoYear, 0, 1));
+      const isoWeek = Math.ceil((((thursday - yearStart) / 86400000) + 1) / 7);
+      const ww = String(isoWeek).padStart(2, '0');
+      return {
+        key: `${isoYear}-W${ww}`,
+        isoYear,
+        isoWeek,
+        shortLabel: `S${ww}`,
+        yearShortLabel: `S${ww}/${String(isoYear).slice(2)}`,
+        mondayIso: monday.toISOString().slice(0, 10),
+        sundayIso: sunday.toISOString().slice(0, 10)
+      };
+    }
+    function calcLinearTrend(points) {
+      if (points.length < 2) return null;
+      const t0 = new Date(points[0].date).getTime();
+      const xs = points.map(p => (new Date(p.date).getTime() - t0) / 86400000);
+      const ys = points.map(p => p.weight);
+      const n = xs.length;
+      const sumX = xs.reduce((a, b) => a + b, 0);
+      const sumY = ys.reduce((a, b) => a + b, 0);
+      const sumXY = xs.reduce((s, x, i) => s + x * ys[i], 0);
+      const sumXX = xs.reduce((s, x) => s + x * x, 0);
+      const denom = n * sumXX - sumX * sumX;
+      if (denom === 0) return null;
+      const slope = (n * sumXY - sumX * sumY) / denom;
+      const intercept = (sumY - slope * sumX) / n;
+      return { slope, intercept, ysPred: xs.map(x => Number((intercept + slope * x).toFixed(2))) };
+    }
+
+    // Configurazione condivisa layout grafici (fix globale padding & prevenzione etichette troncate)
+    function buildChartBase({ isDark = false, grid = {}, legend = null, tooltip = {} } = {}) {
+      const base = {
+        backgroundColor: 'transparent',
+        textStyle: {
+          fontFamily: 'Inter, system-ui, -apple-system, sans-serif'
+        },
+        tooltip: {
+          confine: true,
+          ...tooltip
+        },
+        grid: {
+          containLabel: true,
+          left: 14,
+          right: 20,
+          top: 44,
+          bottom: 18,
+          ...grid
+        }
+      };
+      if (legend !== false) {
+        base.legend = {
+          top: 0,
+          type: 'scroll',
+          textStyle: { fontSize: 11, color: isDark ? '#cbd5e1' : '#334155' },
+          ...(legend || {})
+        };
+      }
+      return base;
+    }
+
+    // Finestra fissa (giorni) e soglie ritmo variazione peso (kg/settimana) — unica fonte di verità per card e dialog info
+    const WEIGHT_TREND_WINDOW_DAYS = 30;
+    const WEIGHT_TREND_THRESHOLDS = Object.freeze({
+      ZERO: 0,
+      TARGET_MIN: 0.10,
+      TARGET_MAX: 0.20,
+      ABOVE_MAX: 0.25,
+      KCAL_STEP: 100
+    });
+
+    // Composable riutilizzabile: metriche Peso, Calorie, Macro e KPI globali
+    function useBodyAndCalorieAnalytics({
+      weighingsData, caloriesData, filteredWeighings, filteredCalories, filteredLifts,
+      selectedRange, timeRanges, mainLifts
+    }) {
+      const T = WEIGHT_TREND_THRESHOLDS;
+      const fmtPlus = (n) => `+${fmt(n, 2)}`;
+
+      // Cinque fasce semaforo (verde / giallo / arancione, nessun rosso) derivate da WEIGHT_TREND_THRESHOLDS
+      const weightTrendBands = [
+        {
+          id: 'negative',
+          label: 'Trend negativo',
+          dotColor: '#f97316',
+          badgeClass: 'bg-orange-50 text-orange-700 ring-1 ring-inset ring-orange-200/80',
+          activeRowClass: 'bg-orange-50/90 ring-1 ring-inset ring-orange-200/80',
+          markerClass: 'bg-orange-100 text-orange-800',
+          rangeLabel: `sotto ${fmt(T.ZERO, 0)}`,
+          matches: (r) => r < T.ZERO
+        },
+        {
+          id: 'below_target',
+          label: 'Sotto target',
+          dotColor: '#eab308',
+          badgeClass: 'bg-yellow-50 text-yellow-800 ring-1 ring-inset ring-yellow-300/75',
+          activeRowClass: 'bg-yellow-50/90 ring-1 ring-inset ring-yellow-300/75',
+          markerClass: 'bg-yellow-100 text-yellow-900',
+          rangeLabel: `da ${fmt(T.ZERO, 0)} a ${fmtPlus(T.TARGET_MIN)}`,
+          matches: (r) => r >= T.ZERO && r < T.TARGET_MIN
+        },
+        {
+          id: 'in_target',
+          label: 'In target',
+          dotColor: '#10b981',
+          badgeClass: 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200/75',
+          activeRowClass: 'bg-emerald-50/90 ring-1 ring-inset ring-emerald-200/75',
+          markerClass: 'bg-emerald-100 text-emerald-800',
+          rangeLabel: `da ${fmtPlus(T.TARGET_MIN)} a ${fmtPlus(T.TARGET_MAX)}`,
+          matches: (r) => r >= T.TARGET_MIN && r <= T.TARGET_MAX
+        },
+        {
+          id: 'above_target',
+          label: 'Sopra target',
+          dotColor: '#eab308',
+          badgeClass: 'bg-yellow-50 text-yellow-800 ring-1 ring-inset ring-yellow-300/75',
+          activeRowClass: 'bg-yellow-50/90 ring-1 ring-inset ring-yellow-300/75',
+          markerClass: 'bg-yellow-100 text-yellow-900',
+          rangeLabel: `da ${fmtPlus(T.TARGET_MAX)} a ${fmtPlus(T.ABOVE_MAX)}`,
+          matches: (r) => r > T.TARGET_MAX && r <= T.ABOVE_MAX
+        },
+        {
+          id: 'way_above_target',
+          label: 'Molto sopra target',
+          dotColor: '#f97316',
+          badgeClass: 'bg-orange-50 text-orange-700 ring-1 ring-inset ring-orange-200/80',
+          activeRowClass: 'bg-orange-50/90 ring-1 ring-inset ring-orange-200/80',
+          markerClass: 'bg-orange-100 text-orange-800',
+          rangeLabel: `oltre ${fmtPlus(T.ABOVE_MAX)}`,
+          matches: (r) => r > T.ABOVE_MAX
+        }
+      ];
+
+      const weightTrendTargetText = `da ${fmtPlus(T.TARGET_MIN)} a ${fmtPlus(T.TARGET_MAX)} kg/sett`;
+      const weightTrendRuleNote =
+        `Le soglie coincidono con le regole di aggiustamento calorico del controllo settimanale: ` +
+        `sotto ${fmtPlus(T.TARGET_MIN)} kg/sett si valuta +${fmtInt(T.KCAL_STEP)} kcal/giorno; ` +
+        `sopra ${fmtPlus(T.ABOVE_MAX)} kg/sett confermato per due controlli si valuta −${fmtInt(T.KCAL_STEP)} kcal/giorno; ` +
+        `in target non si cambia nulla.`;
+
+      function classifyWeightTrend(rate) {
+        if (rate === null || rate === undefined || !Number.isFinite(rate)) {
+          return {
+            id: 'insufficient',
+            label: 'Dati insufficienti',
+            badgeClass: 'bg-slate-100 text-slate-500'
+          };
+        }
+        // Normalizza rumore IEEE-754 (es. 0.09999999999999999 -> 0.1) preservando i confini esatti
+        const r = Number(rate.toFixed(6));
+        return weightTrendBands.find(b => b.matches(r)) || weightTrendBands[weightTrendBands.length - 1];
+      }
+
+      const rangeFullLabels = {
+        '30d': '30 giorni',
+        '90d': '90 giorni',
+        '6m': '6 mesi',
+        '1a': '1 anno',
+        'all': 'tutto lo storico'
+      };
+
+      const weightStats = computed(() => {
+        const w = filteredWeighings.value;
+        if (!w.length) return { min: null, max: null, avg: null, span: null, scaleText: '' };
+        const vals = w.map(x => x.weight);
+        const min = Math.min(...vals);
+        const max = Math.max(...vals);
+        const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
+        const span = max - min;
+        return {
+          min, max, avg, span,
+          scaleText: `Scala Y zoomata: ${fmt(min, 1)}–${fmt(max, 1)} kg (Δ ${fmt(span, 1)} kg)`
+        };
+      });
+
+      const weeklyWeightVolatility = computed(() => {
+        const byWeek = {};
+        filteredWeighings.value.forEach(p => {
+          const info = getISOWeekInfo(p.date);
+          if (!byWeek[info.key]) {
+            byWeek[info.key] = { ...info, values: [] };
+          }
+          byWeek[info.key].values.push(p.weight);
+        });
+        const allWeeks = Object.values(byWeek).sort((a, b) => a.key.localeCompare(b.key));
+        const sliced = allWeeks.length > 16 ? allWeeks.slice(-16) : allWeeks;
+        const multiYear = new Set(sliced.map(w => w.isoYear)).size > 1;
+        return sliced.map(w => {
+          const min = Math.min(...w.values);
+          const max = Math.max(...w.values);
+          const avg = Number((w.values.reduce((a, b) => a + b, 0) / w.values.length).toFixed(2));
+          return {
+            ...w,
+            label: multiYear ? w.yearShortLabel : w.shortLabel,
+            min, max, avg,
+            span: Number((max - min).toFixed(2)),
+            count: w.values.length
+          };
+        });
+      });
+
+      const calorieCoverageNote = computed(() => {
+        const allC = [...caloriesData.value].sort((a, b) => a.date.localeCompare(b.date));
+        const filtC = filteredCalories.value;
+        if (!allC.length || !filtC.length) return '';
+        const firstAvailable = allC[0].date;
+        const r = timeRanges.find(x => x.value === selectedRange.value);
+        let startsAfterCutoff = false;
+        if (r && r.days) {
+          const cutoff = new Date();
+          cutoff.setDate(cutoff.getDate() - r.days);
+          const isoCut = cutoff.toISOString().slice(0, 10);
+          startsAfterCutoff = firstAvailable > isoCut;
+        } else if (weighingsData.value.length && firstAvailable > weighingsData.value[0].date) {
+          startsAfterCutoff = true;
+        }
+        if (startsAfterCutoff) {
+          return `Le barre partono dal ${formatDateIT(firstAvailable, true)}: i dati calorie nel foglio sono disponibili solo da quella data (${filtC.length} giorni registrati).`;
+        }
+        return '';
+      });
+
+      const macroSummary = computed(() => {
+        const c = filteredCalories.value;
+        if (!c.length) {
+          return { protG: 0, carbsG: 0, fatsG: 0, protKcal: 0, carbsKcal: 0, fatsKcal: 0 };
+        }
+        const protG = c.reduce((s, x) => s + x.prot, 0) / c.length;
+        const carbsG = c.reduce((s, x) => s + x.carbs, 0) / c.length;
+        const fatsG = c.reduce((s, x) => s + x.fats, 0) / c.length;
+        return {
+          protG: Math.round(protG),
+          carbsG: Math.round(carbsG),
+          fatsG: Math.round(fatsG),
+          protKcal: Math.round(protG * 4),
+          carbsKcal: Math.round(carbsG * 4),
+          fatsKcal: Math.round(fatsG * 9)
+        };
+      });
+
+      const kpis = computed(() => {
+        const w = filteredWeighings.value;
+        const last = w.length ? w[w.length - 1] : null;
+        const last7 = w.slice(-7);
+        const sma7 = last7.length ? last7.reduce((s, x) => s + x.weight, 0) / last7.length : null;
+        const deltaVs7d = (last && sma7 !== null) ? last.weight - sma7 : null;
+        const trend = calcLinearTrend(w);
+        const weeklyRate = trend ? trend.slope * 7 : null;
+        const totalDelta = w.length >= 2 ? w[w.length - 1].weight - w[0].weight : null;
+
+        const c = filteredCalories.value;
+        const avgKcal = c.length ? c.reduce((s, x) => s + x.kcal, 0) / c.length : null;
+        const avgProt = c.length ? c.reduce((s, x) => s + x.prot, 0) / c.length : null;
+        const refWeight = sma7 || (last ? last.weight : null);
+        const avgProtPerKg = (avgProt !== null && refWeight) ? avgProt / refWeight : null;
+
+        const rangeText = rangeFullLabels[selectedRange.value] || 'periodo selezionato';
+        let estimatedTDEE = null;
+        let tdeeDelta = null;
+        let tdeeWindowLabel = `TDEE stimato su ${rangeText}`;
+        if (avgKcal !== null && weeklyRate !== null && w.length >= 4 && c.length >= 4) {
+          estimatedTDEE = avgKcal - (weeklyRate * 7700 / 7);
+          tdeeDelta = avgKcal - estimatedTDEE;
+          tdeeWindowLabel = `TDEE stimato su ${rangeText} · Dati calorie disponibili: ${c.length} giorni`;
+        }
+
+        // Forza SBD (solo alzate principali, escluse varianti e accessori)
+        const bestByLift = {};
+        mainLifts.forEach(l => { bestByLift[l] = 0; });
+        filteredLifts.value.forEach(row => {
+          if (row.isMain && bestByLift[row.exercise] !== undefined && row.e1rm > bestByLift[row.exercise]) {
+            bestByLift[row.exercise] = row.e1rm;
+          }
+        });
+        const totalE1RM = mainLifts.reduce((s, l) => s + (bestByLift[l] || 0), 0);
+        const mainOnlyFiltered = filteredLifts.value.filter(x => x.isMain);
+        const totalTonnageTons = mainOnlyFiltered.reduce((s, x) => s + (x.tonnage || 0), 0) / 1000;
+        const sessionCount = new Set(filteredLifts.value.map(x => x.date)).size;
+
+        return {
+          lastDateFormatted: last ? formatDateIT(last.date) : '',
+          lastWeight: last ? last.weight : null,
+          sma7, deltaVs7d, weeklyRate, totalDelta,
+          avgKcal, avgProt, avgProtPerKg,
+          estimatedTDEE, tdeeDelta, tdeeWindowLabel,
+          totalE1RM: totalE1RM > 0 ? totalE1RM : null,
+          totalTonnageTons: mainOnlyFiltered.length ? totalTonnageTons : null,
+          sessionCount
+        };
+      });
+
+      // Finestra fissa per la card KPI "Variazione peso", indipendente dal selettore periodo globale
+      const fixedWindowWeightTrend = computed(() => {
+        const todayIso = new Date().toISOString().slice(0, 10);
+        const cutoff = new Date();
+        cutoff.setDate(cutoff.getDate() - WEIGHT_TREND_WINDOW_DAYS);
+        const isoCut = cutoff.toISOString().slice(0, 10);
+        const wFixed = [...weighingsData.value]
+          .filter(item => item.date >= isoCut && item.date <= todayIso)
+          .sort((a, b) => a.date.localeCompare(b.date));
+        const trend = calcLinearTrend(wFixed);
+        const weeklyRate = trend ? trend.slope * 7 : null;
+        const totalDelta = wFixed.length >= 2 ? wFixed[wFixed.length - 1].weight - wFixed[0].weight : null;
+        return {
+          days: WEIGHT_TREND_WINDOW_DAYS,
+          shortLabel: `${WEIGHT_TREND_WINDOW_DAYS}g`,
+          fullLabel: `${WEIGHT_TREND_WINDOW_DAYS} giorni`,
+          count: wFixed.length,
+          weeklyRate,
+          totalDelta
+        };
+      });
+
+      const weightTrendStatus = computed(() => classifyWeightTrend(fixedWindowWeightTrend.value.weeklyRate));
+      const weightTrendCurrentMarker = computed(() => {
+        const rate = fixedWindowWeightTrend.value.weeklyRate;
+        if (rate === null || rate === undefined || !Number.isFinite(rate)) return '';
+        const r = Number(rate.toFixed(6));
+        if (r < 0) return `tu: −${fmt(Math.abs(rate), 2)}`;
+        if (r > 0) return `tu: +${fmt(rate, 2)}`;
+        return `tu: ${fmt(0, 2)}`;
+      });
+
+      return {
+        weightStats,
+        weeklyWeightVolatility,
+        calorieCoverageNote,
+        macroSummary,
+        kpis,
+        fixedWindowWeightTrend,
+        weightTrendBands,
+        weightTrendStatus,
+        weightTrendCurrentMarker,
+        weightTrendTargetText,
+        weightTrendRuleNote
+      };
+    }
+
+    // Composable riutilizzabile: dati derivati scheda "Allenamento & Forza"
+    function useStrengthAnalytics({
+      liftsData, filteredLifts, selectedLiftFilter, tested1RMs, mainLifts, filterByRange
+    }) {
+      // 1. Progressione e1RM per seduta (solo alzate principali) + Totale SBD nel tempo
+      const e1rmProgression = computed(() => {
+        const allMain = [...liftsData.value]
+          .filter(x => x.isMain && mainLifts.includes(x.exercise))
+          .sort((a, b) => a.date.localeCompare(b.date));
+
+        // Aggrega per data + alzata sull'intero storico
+        const sessionMap = {};
+        allMain.forEach(row => {
+          const k = `${row.date}|${row.exercise}`;
+          const epley = Number((row.weight * (1 + row.reps / 30)).toFixed(1));
+          if (!sessionMap[k]) {
+            sessionMap[k] = {
+              date: row.date,
+              exercise: row.exercise,
+              e1rm: epley,
+              topWeight: row.weight,
+              topReps: row.reps,
+              totalSets: row.sets || 1
+            };
+          } else {
+            sessionMap[k].totalSets += row.sets || 1;
+            if (epley > sessionMap[k].e1rm || (epley === sessionMap[k].e1rm && row.weight > sessionMap[k].topWeight)) {
+              sessionMap[k].e1rm = epley;
+              sessionMap[k].topWeight = row.weight;
+              sessionMap[k].topReps = row.reps;
+            }
+          }
+        });
+
+        const allSessions = Object.values(sessionMap).sort((a, b) => a.date.localeCompare(b.date));
+        const inRangeSessions = filterByRange(allSessions);
+        const liftsToShow = selectedLiftFilter.value === 'Tutte' ? mainLifts : [selectedLiftFilter.value];
+
+        const byLift = {};
+        liftsToShow.forEach(lift => {
+          byLift[lift] = inRangeSessions.filter(s => s.exercise === lift);
+        });
+
+        // Totale SBD nel tempo: somma degli ultimi e1RM noti delle 3 alzate a ogni data
+        const datesAll = [...new Set(allSessions.map(s => s.date))].sort();
+        const lastKnown = { 'Squat': null, 'Panca piana': null, 'Stacco da terra': null };
+        const fullTotalTimeline = [];
+        datesAll.forEach(d => {
+          const dayHits = allSessions.filter(s => s.date === d);
+          dayHits.forEach(h => { lastKnown[h.exercise] = h.e1rm; });
+          if (mainLifts.every(l => lastKnown[l] !== null)) {
+            const total = Number((lastKnown['Squat'] + lastKnown['Panca piana'] + lastKnown['Stacco da terra']).toFixed(1));
+            fullTotalTimeline.push({
+              date: d,
+              totalE1rm: total,
+              breakdown: { ...lastKnown },
+              trainedToday: dayHits.map(h => h.exercise)
+            });
+          }
+        });
+
+        return {
+          byLift,
+          sbdTotal: filterByRange(fullTotalTimeline)
+        };
+      });
+
+      // 2. Volume settimanale ISO in tonnellate impilato per alzata (+ segmento Altro)
+      const weeklyVolume = computed(() => {
+        const byWeek = {};
+        filteredLifts.value.forEach(row => {
+          const info = getISOWeekInfo(row.date);
+          if (!byWeek[info.key]) {
+            byWeek[info.key] = {
+              ...info,
+              'Squat': 0,
+              'Panca piana': 0,
+              'Stacco da terra': 0,
+              'Altro': 0
+            };
+          }
+          const tons = (row.tonnage || 0) / 1000;
+          if (row.isMain && mainLifts.includes(row.exercise)) {
+            byWeek[info.key][row.exercise] += tons;
+          } else {
+            byWeek[info.key]['Altro'] += tons;
+          }
+        });
+        const weeks = Object.values(byWeek).sort((a, b) => a.key.localeCompare(b.key));
+        const multiYear = new Set(weeks.map(w => w.isoYear)).size > 1;
+        return weeks.map(w => ({
+          ...w,
+          label: multiYear ? w.yearShortLabel : w.shortLabel
+        }));
+      });
+
+      // 3. Singole serie SBD in % del 1RM testato con jitter orizzontale deterministico (±0,25)
+      const loadRepsPoints = computed(() => {
+        const liftsToShow = selectedLiftFilter.value === 'Tutte' ? mainLifts : [selectedLiftFilter.value];
+        const mainSeries = filteredLifts.value.filter(x => x.isMain && liftsToShow.includes(x.exercise));
+        const byLift = {};
+        liftsToShow.forEach(l => { byLift[l] = []; });
+
+        // Contatore per bucket (alzata + ripetizioni) per distribuire il jitter in modo uniforme in [-0.25, +0.25]
+        const bucketCounts = {};
+        const bucketIdx = {};
+        mainSeries.forEach(row => {
+          const bk = `${row.exercise}|${row.reps}`;
+          bucketCounts[bk] = (bucketCounts[bk] || 0) + 1;
+        });
+
+        mainSeries.forEach((row, idx) => {
+          const tested = Number(tested1RMs.value[row.exercise]) || 0;
+          if (tested <= 0) return;
+          const pct = Number(((row.weight / tested) * 100).toFixed(1));
+          const bk = `${row.exercise}|${row.reps}`;
+          const count = bucketCounts[bk] || 1;
+          const pos = bucketIdx[bk] || 0;
+          bucketIdx[bk] = pos + 1;
+          // Sequenza deterministica a bassa discrepanza in [-0.24, +0.24]
+          const jitter = count === 1
+            ? 0
+            : Number((((((pos + 1) * 0.61803398875 + idx * 0.137) % 1) - 0.5) * 0.48).toFixed(3));
+          byLift[row.exercise].push({
+            value: [Number((row.reps + jitter).toFixed(3)), pct],
+            meta: {
+              ...row,
+              pct1RM: pct,
+              tested1RM: tested
+            }
+          });
+        });
+
+        return byLift;
+      });
+
+      // 4. Tabella Allenamenti recenti: 1 riga per seduta × alzata principale (ultime 12)
+      const recentLiftsTable = computed(() => {
+        const mainRows = filteredLifts.value.filter(x => x.isMain && mainLifts.includes(x.exercise));
+        const grouped = {};
+        mainRows.forEach(row => {
+          const key = `${row.date}|${row.exercise}`;
+          const epley = Number((row.weight * (1 + row.reps / 30)).toFixed(1));
+          if (!grouped[key]) {
+            grouped[key] = {
+              key,
+              date: row.date,
+              exercise: row.exercise,
+              totalSets: row.sets || 1,
+              topWeight: row.weight,
+              topReps: row.reps,
+              maxE1rm: epley,
+              tonnage: row.tonnage || (row.weight * row.reps)
+            };
+          } else {
+            grouped[key].totalSets += row.sets || 1;
+            grouped[key].tonnage += row.tonnage || (row.weight * row.reps);
+            if (epley > grouped[key].maxE1rm || (epley === grouped[key].maxE1rm && row.weight > grouped[key].topWeight)) {
+              grouped[key].maxE1rm = epley;
+              grouped[key].topWeight = row.weight;
+              grouped[key].topReps = row.reps;
+            }
+          }
+        });
+
+        const liftOrder = { 'Squat': 1, 'Panca piana': 2, 'Stacco da terra': 3 };
+        return Object.values(grouped)
+          .sort((a, b) => b.date.localeCompare(a.date) || ((liftOrder[a.exercise] || 9) - (liftOrder[b.exercise] || 9)))
+          .slice(0, 12);
+      });
+
+      return { e1rmProgression, weeklyVolume, loadRepsPoints, recentLiftsTable };
+    }
+
+    // Costanti nominate scheda "Recupero" (filtro qualità e finestre fisse 7/30 giorni)
+    const RECOVERY_MIN_STEPS = 500;
+    const RECOVERY_SHORT_WINDOW_DAYS = 7;
+    const RECOVERY_LONG_WINDOW_DAYS = 30;
+    const RECOVERY_MIN_VALID_DAYS_7D = 4;
+
+    // Composable riutilizzabile: parsing difensivo in un unico punto, filtro qualità e serie scheda "Recupero"
+    function useRecoveryAnalytics({ rawRecoveryData, filterByRange }) {
+      const recoveryConstants = Object.freeze({
+        minSteps: RECOVERY_MIN_STEPS,
+        shortWindowDays: RECOVERY_SHORT_WINDOW_DAYS,
+        longWindowDays: RECOVERY_LONG_WINDOW_DAYS,
+        minValidDays7d: RECOVERY_MIN_VALID_DAYS_7D,
+        shortWindowLabel: `${RECOVERY_SHORT_WINDOW_DAYS}g`,
+        longWindowLabel: `${RECOVERY_LONG_WINDOW_DAYS}g`
+      });
+
+      // Unico punto del codice che legge le chiavi grezze con spazi e unità del payload "recupero"
+      const normalizedRecovery = computed(() => {
+        if (!Array.isArray(rawRecoveryData.value) || rawRecoveryData.value.length === 0) return [];
+        const todayIso = new Date().toISOString().slice(0, 10);
+        const byDate = {};
+        rawRecoveryData.value.forEach(r => {
+          if (!r || typeof r !== 'object') return;
+          const date = parseDateISO(r['Data'] ?? r.data ?? r.date);
+          if (!date || date > todayIso) return;
+          const hrv = parseNum(r['HRV (ms)']);
+          const restingHr = parseNum(r['FC riposo (bpm)']);
+          const steps = parseNum(r['Passi']);
+          const activeEnergy = parseNum(r['Energia attiva (kcal)']);
+          if (hrv === null && restingHr === null && steps === null && activeEnergy === null) return;
+          const isValid = steps !== null && steps >= RECOVERY_MIN_STEPS;
+          byDate[date] = { date, hrv, restingHr, steps, activeEnergy, isValid };
+        });
+        return Object.values(byDate).sort((a, b) => a.date.localeCompare(b.date));
+      });
+
+      const hasRecoveryData = computed(() => normalizedRecovery.value.length > 0);
+
+      function formatSignedIntDelta(delta, suffixLabel) {
+        if (delta === null || delta === undefined || !Number.isFinite(delta)) return '';
+        const d = Math.round(delta);
+        if (d > 0) return `+${fmtInt(d)} vs ${suffixLabel}`;
+        if (d < 0) return `−${fmtInt(Math.abs(d))} vs ${suffixLabel}`;
+        return `0 vs ${suffixLabel}`;
+      }
+
+      // Finestre fisse 7g e 30g indipendenti dal selettore periodo globale (ancorate a oggi o a ieri, dato l'aggiornamento mattutino col giorno precedente)
+      const fixedWindows = computed(() => {
+        const list = normalizedRecovery.value;
+        const todayIso = new Date().toISOString().slice(0, 10);
+        const hasToday = list.some(x => x.date === todayIso);
+        const anchorEndIso = hasToday ? todayIso : addDaysISO(todayIso, -1);
+        const start7Iso = addDaysISO(anchorEndIso, -(RECOVERY_SHORT_WINDOW_DAYS - 1));
+        const start30Iso = addDaysISO(anchorEndIso, -(RECOVERY_LONG_WINDOW_DAYS - 1));
+        const valid7 = list.filter(x => x.isValid && x.date >= start7Iso && x.date <= anchorEndIso);
+        const valid30 = list.filter(x => x.isValid && x.date >= start30Iso && x.date <= anchorEndIso);
+        return { valid7, valid30 };
+      });
+
+      const recoveryKpis = computed(() => {
+        const { valid7, valid30 } = fixedWindows.value;
+        const valid7Hrv = valid7.filter(x => x.hrv !== null && x.hrv > 0);
+        const valid30Hrv = valid30.filter(x => x.hrv !== null && x.hrv > 0);
+        const valid7Hr = valid7.filter(x => x.restingHr !== null && x.restingHr > 0);
+        const valid30Hr = valid30.filter(x => x.restingHr !== null && x.restingHr > 0);
+
+        const hasEnoughHrv7d = valid7Hrv.length >= RECOVERY_MIN_VALID_DAYS_7D;
+        const hasEnoughHr7d = valid7Hr.length >= RECOVERY_MIN_VALID_DAYS_7D;
+
+        const hrv7dAvg = hasEnoughHrv7d
+          ? valid7Hrv.reduce((s, x) => s + x.hrv, 0) / valid7Hrv.length
+          : null;
+        const hrv30dAvg = valid30Hrv.length >= RECOVERY_MIN_VALID_DAYS_7D
+          ? valid30Hrv.reduce((s, x) => s + x.hrv, 0) / valid30Hrv.length
+          : null;
+
+        const restingHr7dAvg = hasEnoughHr7d
+          ? valid7Hr.reduce((s, x) => s + x.restingHr, 0) / valid7Hr.length
+          : null;
+        const restingHr30dAvg = valid30Hr.length >= RECOVERY_MIN_VALID_DAYS_7D
+          ? valid30Hr.reduce((s, x) => s + x.restingHr, 0) / valid30Hr.length
+          : null;
+
+        const steps7dAvg = valid7.length >= RECOVERY_MIN_VALID_DAYS_7D
+          ? Math.round(valid7.reduce((s, x) => s + (x.steps || 0), 0) / valid7.length)
+          : null;
+
+        // Banda di riferimento HRV: media ± 1 deviazione standard sugli ultimi 30 giorni validi
+        const allValidHrv = normalizedRecovery.value.filter(x => x.isValid && x.hrv !== null && x.hrv > 0);
+        const bandSample = valid30Hrv.length >= 2 ? valid30Hrv : allValidHrv.slice(-RECOVERY_LONG_WINDOW_DAYS);
+        let hrvBand30d = null;
+        if (bandSample.length >= 2) {
+          const mean = bandSample.reduce((s, x) => s + x.hrv, 0) / bandSample.length;
+          const variance = bandSample.reduce((s, x) => s + Math.pow(x.hrv - mean, 2), 0) / (bandSample.length - 1);
+          const sd = Math.sqrt(variance);
+          hrvBand30d = {
+            mean: Number(mean.toFixed(1)),
+            sd: Number(sd.toFixed(1)),
+            low: Number(Math.max(0, mean - sd).toFixed(1)),
+            high: Number((mean + sd).toFixed(1))
+          };
+        }
+
+        const hrvDelta = (hrv7dAvg !== null && hrv30dAvg !== null)
+          ? Math.round(hrv7dAvg) - Math.round(hrv30dAvg)
+          : null;
+        const hrDelta = (restingHr7dAvg !== null && restingHr30dAvg !== null)
+          ? Math.round(restingHr7dAvg) - Math.round(restingHr30dAvg)
+          : null;
+
+        return {
+          valid7Count: valid7.length,
+          hasEnoughHrv7d,
+          hasEnoughHr7d,
+          hrv7dAvg,
+          hrv30dAvg,
+          hrvDeltaText: formatSignedIntDelta(hrvDelta, recoveryConstants.longWindowLabel),
+          restingHr7dAvg,
+          restingHr30dAvg,
+          restingHrDeltaText: formatSignedIntDelta(hrDelta, recoveryConstants.longWindowLabel),
+          steps7dAvg,
+          hrvBand30d
+        };
+      });
+
+      // Serie per i due grafici (governati dal selettore periodo globale; i giorni con Passi < 500 compaiono come buchi null, mai come zero)
+      const recoveryChartData = computed(() => {
+        const all = normalizedRecovery.value;
+        const inRange = filterByRange(all);
+        if (!inRange.length) {
+          return {
+            dates: [],
+            labels: [],
+            rows: [],
+            hrvYMin: 20,
+            hrvYMax: 80,
+            hrvBandText: '',
+            hrYMin: 38,
+            hrYMax: 55,
+            hrScaleText: ''
+          };
+        }
+
+        const byDateAll = {};
+        all.forEach(r => { byDateAll[r.date] = r; });
+
+        const firstIso = inRange[0].date;
+        const lastIso = inRange[inRange.length - 1].date;
+        const dates = [];
+        for (let cur = firstIso; cur <= lastIso; cur = addDaysISO(cur, 1)) {
+          dates.push(cur);
+        }
+
+        const rows = dates.map(d => {
+          const rec = byDateAll[d] || null;
+          if (!rec || !rec.isValid) {
+            return {
+              date: d,
+              isValid: false,
+              excludedSteps: rec ? rec.steps : null,
+              dailyHrv: null,
+              sma7Hrv: null,
+              dailyHr: null,
+              sma7Hr: null
+            };
+          }
+          const winStart = addDaysISO(d, -(RECOVERY_SHORT_WINDOW_DAYS - 1));
+          const winValid = all.filter(x => x.isValid && x.date >= winStart && x.date <= d);
+          const hrvWin = winValid.filter(x => x.hrv !== null && x.hrv > 0);
+          const hrWin = winValid.filter(x => x.restingHr !== null && x.restingHr > 0);
+          return {
+            date: d,
+            isValid: true,
+            excludedSteps: null,
+            dailyHrv: (rec.hrv !== null && rec.hrv > 0) ? rec.hrv : null,
+            sma7Hrv: hrvWin.length
+              ? Number((hrvWin.reduce((s, x) => s + x.hrv, 0) / hrvWin.length).toFixed(1))
+              : null,
+            dailyHr: (rec.restingHr !== null && rec.restingHr > 0) ? rec.restingHr : null,
+            sma7Hr: hrWin.length
+              ? Number((hrWin.reduce((s, x) => s + x.restingHr, 0) / hrWin.length).toFixed(1))
+              : null
+          };
+        });
+
+        const band = recoveryKpis.value.hrvBand30d;
+        const hrvVals = [];
+        rows.forEach(r => {
+          if (r.dailyHrv !== null) hrvVals.push(r.dailyHrv);
+          if (r.sma7Hrv !== null) hrvVals.push(r.sma7Hrv);
+        });
+        if (band) {
+          hrvVals.push(band.low, band.high);
+        }
+        const hrvYMin = hrvVals.length ? Math.max(0, Math.floor((Math.min(...hrvVals) - 4) / 5) * 5) : 20;
+        const hrvYMax = hrvVals.length ? Math.ceil((Math.max(...hrvVals) + 5) / 5) * 5 : 80;
+        const hrvBandText = band
+          ? `Banda ${recoveryConstants.longWindowLabel} (Media ± 1 DS): ${fmt(band.low, 0)}–${fmt(band.high, 0)} ms`
+          : '';
+
+        const hrRawVals = [];
+        rows.forEach(r => {
+          if (r.dailyHr !== null) hrRawVals.push(r.dailyHr);
+          if (r.sma7Hr !== null) hrRawVals.push(r.sma7Hr);
+        });
+        let hrYMin = 38;
+        let hrYMax = 55;
+        let hrScaleText = '';
+        if (hrRawVals.length) {
+          const minHr = Math.min(...hrRawVals);
+          const maxHr = Math.max(...hrRawVals);
+          hrYMin = Math.max(25, Math.floor(minHr - 1.5));
+          hrYMax = Math.ceil(maxHr + 1.5);
+          hrScaleText = `Scala Y zoomata: ${fmtInt(minHr)}–${fmtInt(maxHr)} bpm (Δ ${fmtInt(maxHr - minHr)} bpm)`;
+        }
+
+        return {
+          dates,
+          labels: dates.map(d => formatDateIT(d)),
+          rows,
+          hrvYMin,
+          hrvYMax,
+          hrvBandText,
+          hrYMin,
+          hrYMax,
+          hrScaleText
+        };
+      });
+
+      return {
+        recoveryConstants,
+        hasRecoveryData,
+        recoveryKpis,
+        recoveryChartData
+      };
+    }
+
+    // Lettura centralizzata dei token colore definiti in :root (unica fonte di verità)
+    function getThemePalette() {
+      const cs = typeof window !== 'undefined' ? getComputedStyle(document.documentElement) : null;
+      const read = (name, fallback) => (cs ? cs.getPropertyValue(name).trim() : '') || fallback;
+      return {
+        accent: read('--color-accent', '#1b5e9e'),
+        accentStrong: read('--color-accent-strong', '#123e6b'),
+        accentDarkText: read('--color-accent-dark-text', '#93c5fd'),
+        squat: read('--color-squat', '#0d9488'),
+        bench: read('--color-bench', '#4f46e5'),
+        deadlift: read('--color-deadlift', '#f59e0b'),
+        textSecondary: read('--color-text-secondary', '#475569')
+      };
+    }
+    const THEME_PALETTE = getThemePalette();
+
+    createApp({
+      setup() {
+        const timeRanges = [
+          { value: '30d', label: '30g', days: 30 },
+          { value: '90d', label: '90g', days: 90 },
+          { value: '6m', label: '6m', days: 180 },
+          { value: '1a', label: '1a', days: 365 },
+          { value: 'all', label: 'Tutto', days: null }
+        ];
+        const mainLifts = ['Squat', 'Panca piana', 'Stacco da terra'];
+        const liftFilterOptions = ['Tutte', ...mainLifts];
+        const liftColors = {
+          'Squat': THEME_PALETTE.squat,
+          'Panca piana': THEME_PALETTE.bench,
+          'Stacco da terra': THEME_PALETTE.deadlift
+        };
+        const tabs = [
+          { id: 'peso', label: 'Peso & Trend' },
+          { id: 'calorie', label: 'Calorie & Macro' },
+          { id: 'forza', label: 'Allenamento & Forza' },
+          { id: 'recupero', label: 'Recupero' }
+        ];
+
+        const selectedRange = ref('90d');
+        const activeTab = ref('peso');
+        const selectedLiftFilter = ref('Tutte');
+        const e1rmViewMode = ref('lifts'); // 'lifts' | 'total'
+        const includeOtherVolume = ref(false);
+
+        // Tema Chiaro / Scuro
+        let initialDark = false;
+        try {
+          initialDark = localStorage.getItem(STORAGE_KEY_THEME) === 'dark';
+        } catch (e) { /* ignore */ }
+        const isDarkMode = ref(initialDark);
+
+        function applyThemeClass() {
+          document.documentElement.classList.toggle('dark', isDarkMode.value);
+        }
+        applyThemeClass();
+
+        function toggleTheme() {
+          isDarkMode.value = !isDarkMode.value;
+          applyThemeClass();
+          try {
+            localStorage.setItem(STORAGE_KEY_THEME, isDarkMode.value ? 'dark' : 'light');
+          } catch (e) { /* ignore */ }
+          Object.keys(charts).forEach(k => disposeChart(k));
+          nextTick(() => renderActiveTabCharts());
+        }
+
+        // Obiettivi (allineati alle soglie WEIGHT_TREND_THRESHOLDS)
+        const goalOptions = [
+          {
+            id: 'lean_bulk',
+            label: 'Lean bulk',
+            min: WEIGHT_TREND_THRESHOLDS.TARGET_MIN,
+            max: WEIGHT_TREND_THRESHOLDS.TARGET_MAX,
+            rangeText: `+${fmt(WEIGHT_TREND_THRESHOLDS.TARGET_MIN, 2)} a +${fmt(WEIGHT_TREND_THRESHOLDS.TARGET_MAX, 2)} kg/sett`,
+            desc: 'Surplus controllato per massimizzare la massa magra.'
+          },
+          { id: 'maintenance', label: 'Mantenimento', min: -0.15, max: 0.15, rangeText: '-0,15 a +0,15 kg/sett', desc: 'Peso stabile e ricomposizione corporea.' },
+          { id: 'cut', label: 'Cut', min: -0.60, max: -0.25, rangeText: '-0,60 a -0,25 kg/sett', desc: 'Deficit moderato preservando forza e massa magra.' }
+        ];
+        let initialGoal = 'lean_bulk';
+        try {
+          const sg = localStorage.getItem(STORAGE_KEY_GOAL);
+          if (sg && goalOptions.some(g => g.id === sg)) initialGoal = sg;
+        } catch (e) { /* ignore */ }
+        const selectedGoal = ref(initialGoal);
+        const isGoalModalOpen = ref(false);
+        const activeGoalConfig = computed(() => goalOptions.find(g => g.id === selectedGoal.value) || goalOptions[0]);
+        function selectGoal(id) {
+          selectedGoal.value = id;
+          isGoalModalOpen.value = false;
+          try { localStorage.setItem(STORAGE_KEY_GOAL, id); } catch (e) { /* ignore */ }
+        }
+
+        // Massimali testati (letti dagli input UI / localStorage)
+        let default1RM = { 'Squat': 120, 'Panca piana': 102.5, 'Stacco da terra': 150 };
+        try {
+          const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_1RM) || 'null');
+          if (saved && typeof saved === 'object') default1RM = { ...default1RM, ...saved };
+        } catch (e) { /* ignore */ }
+        const tested1RMs = ref(default1RM);
+        function saveTested1RMs() {
+          try { localStorage.setItem(STORAGE_KEY_1RM, JSON.stringify(tested1RMs.value)); } catch (e) { /* ignore */ }
+        }
+        const totalTested1RM = computed(() => mainLifts.reduce((s, l) => s + (Number(tested1RMs.value[l]) || 0), 0));
+
+        // Dati reattivi
+        const weighingsData = ref(generateFallbackWeighings());
+        const caloriesData = ref(generateFallbackCalories());
+        const liftsData = ref(generateFallbackLifts());
+        const rawRecoveryData = ref([]);
+
+        const isSyncing = ref(false);
+        const bmStatus = ref({ state: 'fallback', label: 'Fallback', message: 'In attesa di sincronizzazione...', unauthorized: false });
+        const ptStatus = ref({ state: 'fallback', label: 'Fallback', message: 'In attesa di sincronizzazione...', unauthorized: false });
+
+        // Token API (salvato solo in localStorage)
+        let initialApiToken = '';
+        try {
+          initialApiToken = localStorage.getItem(STORAGE_KEY_API_TOKEN) || '';
+        } catch (e) { /* ignore */ }
+        const apiToken = ref(initialApiToken);
+        const isTokenModalOpen = ref(false);
+        const tokenInput = ref('');
+        const showTokenPlain = ref(false);
+
+        function withToken(url) {
+          const token = (apiToken.value || '').trim();
+          if (!token) return url;
+          const separator = url.includes('?') ? '&' : '?';
+          return `${url}${separator}token=${encodeURIComponent(token)}`;
+        }
+
+        function openTokenModal() {
+          tokenInput.value = apiToken.value || '';
+          showTokenPlain.value = false;
+          isTokenModalOpen.value = true;
+        }
+
+        function saveApiToken() {
+          const trimmed = (tokenInput.value || '').trim();
+          apiToken.value = trimmed;
+          try {
+            if (trimmed) {
+              localStorage.setItem(STORAGE_KEY_API_TOKEN, trimmed);
+            } else {
+              localStorage.removeItem(STORAGE_KEY_API_TOKEN);
+            }
+          } catch (e) { /* ignore */ }
+          isTokenModalOpen.value = false;
+          syncAll();
+        }
+
+        function removeApiToken() {
+          apiToken.value = '';
+          tokenInput.value = '';
+          try {
+            localStorage.removeItem(STORAGE_KEY_API_TOKEN);
+          } catch (e) { /* ignore */ }
+          isTokenModalOpen.value = false;
+          syncAll();
+        }
+
+        // Modali info & fullscreen
+        const activeKpiInfo = ref(null);
+        const activeChartInfo = ref(null);
+        const fullscreenChart = ref(null);
+
+        const kpiInfos = {
+          peso: {
+            title: 'Media 7g / Peso attuale',
+            what: 'Mostra in grande la media mobile a 7 giorni del peso corporeo e in piccolo il valore dell\'ultima pesata registrata.',
+            formula: 'Media degli ultimi 7 giorni di pesata disponibili. Il delta indica la differenza tra l\'ultima pesata e la media 7g.',
+            howToRead: 'La media 7g filtra le normali fluttuazioni idriche giornaliere e rappresenta il tuo peso "reale" di riferimento.'
+          },
+          variazione: {
+            title: 'Variazione peso',
+            what: 'Indica il ritmo medio settimanale di variazione del peso nel periodo selezionato e se rientra nel target del tuo obiettivo.',
+            formula: 'Pendenza della regressione lineare (kg/giorno) moltiplicata per 7.',
+            howToRead: 'Confronta il valore con il badge "In target / Sopra target / Sotto target" per capire se regolare leggermente le calorie.'
+          },
+          calorie: {
+            title: 'Calorie medie & TDEE adattivo',
+            what: 'Mostra l\'apporto calorico medio giornaliero accanto alla stima del tuo TDEE reale (dispendio energetico totale).',
+            formula: 'TDEE = Calorie medie − (Δpeso settimanale × 7700 / 7), calcolato sui giorni con pesate e calorie disponibili nel periodo.',
+            howToRead: 'Il badge verde/ambra mostra il surplus o deficit medio stimato rispetto al tuo fabbisogno effettivo.'
+          },
+          sbd: {
+            title: 'Totale e1RM stimato (SBD)',
+            what: 'Somma dei migliori 1RM stimati nel periodo per Squat, Panca piana e Stacco da terra (escluse varianti e accessori), affiancata dal tonnellaggio SBD.',
+            formula: 'Formula di Epley: e1RM = Carico × (1 + Ripetizioni / 30).',
+            howToRead: 'Ti permette di seguire l\'andamento complessivo della forza anche senza testare frequentemente il massimale singolo.'
+          },
+          recuperoHrv: {
+            title: `HRV media (${RECOVERY_SHORT_WINDOW_DAYS}g)`,
+            what: `Mostra la variabilità della frequenza cardiaca (HRV, in ms) media degli ultimi ${RECOVERY_SHORT_WINDOW_DAYS} giorni, affiancata dallo scarto rispetto alla media degli ultimi ${RECOVERY_LONG_WINDOW_DAYS} giorni.`,
+            formula: `Media aritmetica sui giorni validi della finestra fissa di ${RECOVERY_SHORT_WINDOW_DAYS} giorni (confrontata con la finestra fissa di ${RECOVERY_LONG_WINDOW_DAYS} giorni), escludendo i giorni con Passi < ${fmtInt(RECOVERY_MIN_STEPS)} (orologio non indossato). Richiede almeno ${RECOVERY_MIN_VALID_DAYS_7D} giorni validi negli ultimi ${RECOVERY_SHORT_WINDOW_DAYS}.`,
+            howToRead: 'Un\'HRV più alta o stabile nella parte superiore del proprio range abituale indica in genere un migliore recupero autonomico. Va letta sempre come trend settimanale, non sul singolo giorno. Il sonno non è incluso perché l\'orologio viene tolto la notte.'
+          },
+          recuperoHr: {
+            title: `FC riposo media (${RECOVERY_SHORT_WINDOW_DAYS}g)`,
+            what: `Mostra la frequenza cardiaca a riposo media (in bpm) registrata negli ultimi ${RECOVERY_SHORT_WINDOW_DAYS} giorni.`,
+            formula: `Media aritmetica sui giorni validi della finestra fissa di ${RECOVERY_SHORT_WINDOW_DAYS} giorni, escludendo i giorni con Passi < ${fmtInt(RECOVERY_MIN_STEPS)} (orologio non indossato). Richiede almeno ${RECOVERY_MIN_VALID_DAYS_7D} giorni validi negli ultimi ${RECOVERY_SHORT_WINDOW_DAYS}.`,
+            howToRead: 'Una FC a riposo stabile o in lieve calo rispetto alla propria media abituale è in genere un buon segno; va letta come trend settimanale e mai sul singolo giorno. Il sonno non è incluso perché l\'orologio viene tolto la notte.'
+          }
+        };
+
+        const chartInfos = {
+          weightTrend: {
+            title: 'Peso giornaliero, Media mobile 7g & Trend',
+            what: 'Mostra l\'andamento delle singole pesate, la media mobile a 7 giorni, la retta di regressione lineare e il riferimento della media del periodo.',
+            formula: 'Regressione lineare ai minimi quadrati sui punti filtrati. L\'asse Y è zoomato sul range del periodo per evidenziare il trend.',
+            howToRead: 'Segui la linea viola (media 7g) e quella tratteggiata verde (trend) ignorando i piccoli picchi giornalieri.'
+          },
+          weeklyMinMax: {
+            title: 'Volatilità settimanale',
+            what: 'Visualizza per ogni settimana ISO la barra floating dall\'escursione minima a quella massima e il punto della media settimanale.',
+            formula: 'Aggregazione per settimana ISO (Lunedì–Domenica) delle pesate nel periodo.',
+            howToRead: 'Una barra corta indica pesate molto stabili; un\'escursione ampia segnala variazioni di liquidi, sodio o glicogeno.'
+          },
+          kcalDaily: {
+            title: 'Calorie giornaliere vs Teoriche (4P+4C+9G)',
+            what: 'Barre impilate dei macronutrienti (kcal) confrontate con le calorie totali registrate e la fascia target proteica.',
+            formula: 'Proteine × 4, Carboidrati × 4, Grassi × 9. Linee tratteggiate e fascia target proteica: 1,6–2,2 g/kg di peso corporeo.',
+            howToRead: 'Se la linea delle calorie coincide con la cima delle barre, il tracciamento dei macro è coerente; la barra viola ideale cade nella fascia 1,6–2,2 g/kg.'
+          },
+          macrosAvg: {
+            title: 'Ripartizione media macro',
+            what: 'Distribuzione percentuale delle calorie medie provenienti da proteine, carboidrati e grassi, con grammi medi giornalieri in legenda.',
+            formula: 'Quota calorica media di ciascun macronutriente sul totale nel periodo selezionato.',
+            howToRead: 'Verifica l\'equilibrio generale della dieta rispetto al tuo obiettivo.'
+          },
+          e1rmProgressionChart: {
+            title: 'Progressione e1RM nel tempo (Epley)',
+            what: 'Evoluzione temporale del massimale stimato (e1RM) massimo per seduta sulle sole tre alzate principali (Squat, Panca piana, Stacco da terra), confrontata con i 1RM testati.',
+            formula: 'Formula di Epley: Carico × (1 + Ripetizioni / 30). Nella vista "Totale SBD" somma a ogni data gli ultimi e1RM noti delle tre alzate.',
+            howToRead: 'Una pendenza positiva e l\'avvicinamento/superamento della linea tratteggiata del 1RM testato confermano progressi di forza.'
+          },
+          weeklyVolumeChart: {
+            title: 'Volume settimanale (tonnellate)',
+            what: 'Tonnellaggio settimanale impilato per settimana ISO, suddiviso per Squat, Panca piana e Stacco da terra (con opzione segmento grigio "Altro" per varianti e accessori).',
+            formula: 'Somma settimanale di (Carico × Ripetizioni) per ogni serie eseguita, espressa in tonnellate (1 t = 1.000 kg).',
+            howToRead: 'Permette di confrontare blocchi di accumulo, intensificazione e settimane di scarico.'
+          },
+          loadRepsChart: {
+            title: 'Carico (% 1RM testato) vs Ripetizioni',
+            what: 'Distribuzione di tutte le singole serie delle tre alzate principali per ripetizioni (asse X) e intensità relativa in % del 1RM testato (asse Y).',
+            formula: '% 1RM = (Carico serie / 1RM testato dell\'alzata) × 100. Leggero jitter orizzontale (±0,24) per separare le serie con stesse ripetizioni.',
+            howToRead: 'Le linee guida a 70%, 80%, 90% e 100% mostrano in quali zone d\'intensità stai accumulando lavoro per ciascuna alzata.'
+          },
+          hrvChart: {
+            title: 'HRV giornaliera & Media mobile 7g',
+            what: 'Punti giornalieri di contesto e media mobile a 7 giorni dell\'HRV (ms), con banda di riferimento calcolata sugli ultimi 30 giorni validi.',
+            formula: `Media mobile a ${RECOVERY_SHORT_WINDOW_DAYS} giorni sui soli giorni con Passi ≥ ${fmtInt(RECOVERY_MIN_STEPS)} (i giorni esclusi compaiono come interruzioni nella serie). Banda: media ± 1 deviazione standard sugli ultimi ${RECOVERY_LONG_WINDOW_DAYS} giorni validi.`,
+            howToRead: 'Segui la linea blu della media a 7 giorni rispetto alla banda di riferimento: oscillazioni giornaliere isolate sono normali, contano gli scostamenti settimanali.'
+          },
+          restingHrChart: {
+            title: 'FC a riposo giornaliera & Media mobile 7g',
+            what: 'Andamento giornaliero tenue e media mobile a 7 giorni della frequenza cardiaca a riposo (bpm).',
+            formula: `Media mobile a ${RECOVERY_SHORT_WINDOW_DAYS} giorni sui soli giorni con Passi ≥ ${fmtInt(RECOVERY_MIN_STEPS)}. Scala Y zoomata e adattata all'escursione effettiva del periodo.`,
+            howToRead: 'Osserva il trend della linea blu a 7 giorni: valori stabili o in graduale discesa indicano buon adattamento, un aumento prolungato può riflettere affaticamento.'
+          }
+        };
+
+        function openKpiInfo(key) { activeKpiInfo.value = kpiInfos[key] || null; }
+        function openChartInfo(key) { activeChartInfo.value = chartInfos[key] || null; }
+
+        // Refs grafici
+        const weightTrendEl = ref(null);
+        const weeklyMinMaxEl = ref(null);
+        const kcalDailyEl = ref(null);
+        const macrosAvgEl = ref(null);
+        const e1rmProgressionChartEl = ref(null);
+        const weeklyVolumeChartEl = ref(null);
+        const loadRepsChartEl = ref(null);
+        const hrvChartEl = ref(null);
+        const restingHrChartEl = ref(null);
+        const charts = {};
+
+        function disposeChart(key) {
+          if (charts[key]) {
+            charts[key].dispose();
+            delete charts[key];
+          }
+        }
+        function getOrInitChart(key, el) {
+          if (!el) return null;
+          if (!charts[key]) {
+            charts[key] = echarts.init(el, isDarkMode.value ? 'dark' : undefined);
+          }
+          return charts[key];
+        }
+        function resizeAllCharts() {
+          Object.values(charts).forEach(c => { if (c && !c.isDisposed()) c.resize(); });
+        }
+        function toggleFullscreenChart(key) {
+          fullscreenChart.value = fullscreenChart.value === key ? null : key;
+          nextTick(() => { setTimeout(resizeAllCharts, 60); });
+        }
+        function closeFullscreenChart() {
+          fullscreenChart.value = null;
+          nextTick(() => { setTimeout(resizeAllCharts, 60); });
+        }
+
+        function timeLabelNow() {
+          const d = new Date();
+          return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+        }
+
+        // Filtraggio temporale
+        const activeRangeLabel = computed(() => (timeRanges.find(r => r.value === selectedRange.value) || timeRanges[1]).label);
+        function filterByRange(arr) {
+          const todayIso = new Date().toISOString().slice(0, 10);
+          const upToToday = arr.filter(item => item.date <= todayIso);
+          const r = timeRanges.find(x => x.value === selectedRange.value);
+          if (!r || !r.days || upToToday.length === 0) return upToToday;
+          const cutoff = new Date();
+          cutoff.setDate(cutoff.getDate() - r.days);
+          const isoCut = cutoff.toISOString().slice(0, 10);
+          return upToToday.filter(item => item.date >= isoCut);
+        }
+
+        const filteredWeighings = computed(() => filterByRange([...weighingsData.value].sort((a, b) => a.date.localeCompare(b.date))));
+        const filteredCalories = computed(() => filterByRange([...caloriesData.value].sort((a, b) => a.date.localeCompare(b.date))));
+        const filteredLifts = computed(() => {
+          let list = filterByRange([...liftsData.value].sort((a, b) => a.date.localeCompare(b.date)));
+          if (selectedLiftFilter.value !== 'Tutte') {
+            list = list.filter(x => x.exercise === selectedLiftFilter.value);
+          }
+          return list;
+        });
+
+        // Composables dati derivati (nessun calcolo nei template)
+        const {
+          weightStats,
+          weeklyWeightVolatility,
+          calorieCoverageNote,
+          macroSummary,
+          kpis,
+          fixedWindowWeightTrend,
+          weightTrendBands,
+          weightTrendStatus,
+          weightTrendCurrentMarker,
+          weightTrendTargetText,
+          weightTrendRuleNote
+        } = useBodyAndCalorieAnalytics({
+          weighingsData, caloriesData, filteredWeighings, filteredCalories, filteredLifts,
+          selectedRange, timeRanges, mainLifts
+        });
+
+        const {
+          e1rmProgression,
+          weeklyVolume,
+          loadRepsPoints,
+          recentLiftsTable
+        } = useStrengthAnalytics({
+          liftsData, filteredLifts, selectedLiftFilter, tested1RMs, mainLifts, filterByRange
+        });
+
+        const {
+          recoveryConstants,
+          hasRecoveryData,
+          recoveryKpis,
+          recoveryChartData
+        } = useRecoveryAnalytics({
+          rawRecoveryData,
+          filterByRange
+        });
+
+        // Aggiorna la scheda informativa del KPI Variazione peso con finestra fissa e fasce da costanti
+        kpiInfos.variazione = {
+          title: `Variazione peso (${fixedWindowWeightTrend.value.shortLabel})`,
+          what: `Indica il ritmo medio settimanale di variazione del peso sugli ultimi ${WEIGHT_TREND_WINDOW_DAYS} giorni (finestra fissa, indipendente dal selettore periodo globale) e lo classifica in cinque fasce semaforo descrittive.`,
+          formula: `Pendenza della regressione lineare (kg/giorno) moltiplicata per 7, calcolata sempre sulle pesate degli ultimi ${WEIGHT_TREND_WINDOW_DAYS} giorni.`,
+          bands: weightTrendBands,
+          howToRead: weightTrendRuleNote
+        };
+
+        const refBodyWeight = computed(() => kpis.value.sma7 || kpis.value.lastWeight || 71);
+        const minProtG = computed(() => refBodyWeight.value * 1.6);
+        const maxProtG = computed(() => refBodyWeight.value * 2.2);
+        const minProtKcal = computed(() => minProtG.value * 4);
+        const maxProtKcal = computed(() => maxProtG.value * 4);
+
+        function checkApiResponseAuth(json) {
+          if (json && json.ok === false) {
+            if (json.error === 'Unauthorized') {
+              const err = new Error("Accesso non autorizzato: clicca sull'icona del lucchetto in alto per inserire o verificare il token API.");
+              err.isUnauthorized = true;
+              throw err;
+            }
+            throw new Error(json.error || 'Errore nella risposta API');
+          }
+        }
+
+        // Fetch BodyMetrics API
+        async function fetchBodyMetrics() {
+          try {
+            const res = await fetch(withToken(BODYMETRICS_API_URL), { method: 'GET', cache: 'no-store' });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const json = await res.json();
+            checkApiResponseAuth(json);
+            const payload = json?.result || json?.data || json?.sheets || json?.payload || json;
+
+            const rawW =
+              payload?.dati ||
+              payload?.Dati ||
+              payload?.pesate ||
+              payload?.Pesate ||
+              payload?.['Pesate giornaliere'] ||
+              (Array.isArray(payload) ? payload : []);
+            const rawC =
+              payload?.calorie ||
+              payload?.Calorie ||
+              payload?.['Calorie e macro'] ||
+              payload?.macro ||
+              [];
+
+            const parsedW = (Array.isArray(rawW) ? rawW : []).map(r => {
+              const date = parseDateISO(r.data || r.Data || r.date || r.Date || r.giorno || r.Giorno);
+              const weight = parseNum(r.peso ?? r.Peso ?? r.weight ?? r.Weight ?? r.kg ?? r.Kg);
+              return (date && weight !== null) ? { date, weight } : null;
+            }).filter(Boolean);
+
+            if (!parsedW.length) {
+              throw new Error(`Nessuna pesata valida trovata (chiavi ricevute: ${Object.keys(payload || {}).join(', ')})`);
+            }
+            weighingsData.value = parsedW.sort((a, b) => a.date.localeCompare(b.date));
+
+            const byDateC = {};
+            (Array.isArray(rawC) ? rawC : []).forEach(r => {
+              const date = parseDateISO(r.data || r.Data || r.date || r.Date || r.giorno || r.Giorno);
+              if (!date) return;
+              const prot = parseNum(r['Proteine (g)'] ?? r['proteine (g)'] ?? r.proteine ?? r.Proteine ?? r.prot ?? r.Prot ?? r.P ?? r.p) || 0;
+              const carbs = parseNum(r['Carboidrati (g)'] ?? r['carboidrati (g)'] ?? r.carboidrati ?? r.Carboidrati ?? r.carbs ?? r.Carbs ?? r.C ?? r.c) || 0;
+              const fats = parseNum(r['Grassi (g)'] ?? r['grassi (g)'] ?? r.grassi ?? r.Grassi ?? r.fats ?? r.Fats ?? r.G ?? r.g) || 0;
+              let kcal = parseNum(r['Calorie (kcal)'] ?? r['calorie (kcal)'] ?? r.calorie ?? r.Calorie ?? r.kcal ?? r.Kcal ?? r.totale_kcal);
+              if ((kcal === null || kcal <= 0) && (prot > 0 || carbs > 0 || fats > 0)) {
+                kcal = prot * 4 + carbs * 4 + fats * 9;
+              }
+              if (kcal === null || kcal <= 0) return;
+              if (!byDateC[date]) byDateC[date] = { date, kcal: 0, prot: 0, carbs: 0, fats: 0 };
+              byDateC[date].kcal += kcal;
+              byDateC[date].prot += prot;
+              byDateC[date].carbs += carbs;
+              byDateC[date].fats += fats;
+            });
+            const parsedC = Object.values(byDateC);
+
+            if (parsedC.length) {
+              caloriesData.value = parsedC.sort((a, b) => a.date.localeCompare(b.date));
+            }
+            const rawR = payload?.recupero ?? payload?.Recupero ?? json?.recupero ?? json?.Recupero ?? [];
+            rawRecoveryData.value = Array.isArray(rawR) ? rawR : [];
+            bmStatus.value = { state: 'live', label: `Live ${timeLabelNow()}`, message: 'Connesso a BodyMetrics API', unauthorized: false };
+          } catch (err) {
+            bmStatus.value = {
+              state: 'fallback',
+              label: err.isUnauthorized ? 'Non autorizzato' : 'Fallback',
+              message: err.message || 'Errore di connessione',
+              unauthorized: Boolean(err.isUnauthorized)
+            };
+          }
+        }
+
+        // Fetch PowerTracker API (ogni riga con "Set" rappresenta una singola serie)
+        async function fetchPowerTracker() {
+          try {
+            const res = await fetch(withToken(POWERTRACKER_API_URL), { method: 'GET', cache: 'no-store' });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const json = await res.json();
+            checkApiResponseAuth(json);
+            const payload = json?.result || json?.data || json?.sheets || json?.payload || json;
+
+            let raw = [];
+            if (Array.isArray(payload)) {
+              raw = payload;
+            } else if (payload && typeof payload === 'object') {
+              raw =
+                payload.allenamenti || payload.Allenamenti ||
+                payload.sessioni || payload.Sessioni ||
+                payload.sedute || payload.Sedute ||
+                payload.lifts || payload.workouts ||
+                payload.log || payload.Log ||
+                payload.rows || payload.records ||
+                payload.dati || payload.Dati || [];
+              if (!Array.isArray(raw) || raw.length === 0) {
+                const firstArrKey = Object.keys(payload).find(k => Array.isArray(payload[k]) && payload[k].length > 0 && typeof payload[k][0] === 'object');
+                if (firstArrKey) raw = payload[firstArrKey];
+              }
+            }
+
+            const parsed = (Array.isArray(raw) ? raw : []).map(r => {
+              const date = parseDateISO(r.data || r.Data || r.date || r.Date || r.giorno || r.Giorno || r.timestamp || r.Timestamp);
+              let ex = String(r.esercizio || r.Esercizio || r.exercise || r.Exercise || r.alzata || r.Alzata || r.lift || r.Lift || r.nome || r.Nome || '').trim();
+              const rawCat = String(r.Categoria ?? r.categoria ?? r.category ?? r.Category ?? '').trim().toLowerCase();
+              const exLower = ex.toLowerCase();
+              if (exLower === 'squat' || exLower === 'back squat' || exLower === 'squat bilanciere' || exLower === 'low bar squat' || exLower === 'high bar squat') {
+                ex = 'Squat';
+              } else if (exLower === 'panca' || exLower === 'panca piana' || exLower === 'bench' || exLower === 'bench press' || exLower === 'panca piana bilanciere') {
+                ex = 'Panca piana';
+              } else if (exLower === 'stacco' || exLower === 'stacco da terra' || exLower === 'deadlift' || exLower === 'stacco classico' || exLower === 'stacco sumo') {
+                ex = 'Stacco da terra';
+              }
+              const isMain = mainLifts.includes(ex) && (!rawCat || rawCat === 'main' || rawCat === 'principale');
+              const weight = parseNum(r['Peso (kg)'] ?? r['peso (kg)'] ?? r.carico ?? r.Carico ?? r.peso ?? r.Peso ?? r.weight ?? r.Weight ?? r.kg ?? r.Kg) || 0;
+              const reps = parseNum(r.Reps ?? r.reps ?? r.ripetizioni ?? r.Ripetizioni ?? r.rip ?? r.Rip) || 0;
+              const hasSetIndex = r.Set !== undefined || r.set !== undefined;
+              const setNumber = hasSetIndex ? (parseNum(r.Set ?? r.set) || 1) : 1;
+              const sets = hasSetIndex ? 1 : (parseNum(r.serie ?? r.Serie ?? r.sets ?? r.Sets) || 1);
+              const rpe = parseNum(r.RPE ?? r.rpe);
+              const e1rm = Number((weight * (1 + reps / 30)).toFixed(1));
+              const tonnage = parseNum(r.tonnellaggio ?? r.Tonnellaggio ?? r.volume ?? r.Volume) || Math.round(sets * reps * weight);
+              return (date && ex && weight > 0 && reps > 0)
+                ? { date, exercise: ex, category: rawCat || (isMain ? 'main' : 'other'), isMain, setNumber, sets, reps, weight, rpe, e1rm, tonnage }
+                : null;
+            }).filter(Boolean);
+
+            if (!parsed.length) {
+              const topKeys = Object.keys(payload || {}).join(', ');
+              const sampleKeys = (Array.isArray(raw) && raw[0] && typeof raw[0] === 'object') ? ` | colonne 1ª riga: ${Object.keys(raw[0]).join(', ')}` : '';
+              throw new Error(`Nessun allenamento valido trovato (chiavi: ${topKeys}${sampleKeys})`);
+            }
+            liftsData.value = parsed.sort((a, b) => a.date.localeCompare(b.date));
+            ptStatus.value = { state: 'live', label: `Live ${timeLabelNow()}`, message: `Connesso a PowerTracker API (${parsed.length} serie)`, unauthorized: false };
+          } catch (err) {
+            ptStatus.value = {
+              state: 'fallback',
+              label: err.isUnauthorized ? 'Non autorizzato' : 'Fallback',
+              message: err.message || 'Errore di connessione',
+              unauthorized: Boolean(err.isUnauthorized)
+            };
+          }
+        }
+
+        async function syncAll() {
+          isSyncing.value = true;
+          await Promise.all([fetchBodyMetrics(), fetchPowerTracker()]);
+          isSyncing.value = false;
+          nextTick(() => renderActiveTabCharts());
+        }
+
+        // Render grafici (tutti tramite buildChartBase con padding condiviso e formato IT)
+        function renderPesoCharts() {
+          const isDark = isDarkMode.value;
+          const labelBg = isDark ? 'rgba(24, 27, 37, 0.88)' : 'rgba(255, 255, 255, 0.90)';
+          const w = filteredWeighings.value;
+          const labels = w.map(x => formatDateIT(x.date));
+          const vals = w.map(x => x.weight);
+          const sma = vals.map((_, i) => {
+            const slice = vals.slice(Math.max(0, i - 6), i + 1);
+            return Number((slice.reduce((a, b) => a + b, 0) / slice.length).toFixed(2));
+          });
+          const trend = calcLinearTrend(w);
+          const avgPeriod = weightStats.value.avg;
+
+          const c1 = getOrInitChart('weightTrend', weightTrendEl.value);
+          if (c1) {
+            c1.setOption({
+              ...buildChartBase({
+                isDark,
+                grid: { left: 16, right: 20, top: 48, bottom: 16 },
+                tooltip: {
+                  trigger: 'axis',
+                  formatter: (params) => {
+                    if (!Array.isArray(params) || !params.length) return '';
+                    const head = `<strong>${params[0].axisValue}</strong>`;
+                    const lines = params.map(p => `${p.marker} ${p.seriesName}: <strong>${fmt(p.value, 2)} kg</strong>`);
+                    return `<div style="font-size:12px">${head}<br/>${lines.join('<br/>')}</div>`;
+                  }
+                }
+              }),
+              xAxis: { type: 'category', data: labels, axisLabel: { fontSize: 11, hideOverlap: true } },
+              yAxis: {
+                type: 'value',
+                name: 'Peso (kg)',
+                nameTextStyle: { fontSize: 11, padding: [0, 0, 0, 8] },
+                scale: true,
+                axisLabel: { fontSize: 11, formatter: v => fmt(v, 1) }
+              },
+              series: [
+                {
+                  name: 'Peso giornaliero',
+                  type: 'line',
+                  data: vals,
+                  smooth: false,
+                  symbolSize: 5,
+                  lineStyle: { width: 1.5, color: '#94a3b8' },
+                  itemStyle: { color: '#64748b' },
+                  markLine: avgPeriod !== null ? {
+                    silent: true,
+                    symbol: 'none',
+                    lineStyle: { color: '#94a3b8', type: 'dotted', width: 1.2 },
+                    label: {
+                      position: 'insideEndTop',
+                      formatter: () => `Media periodo: ${fmt(avgPeriod, 2)} kg`,
+                      fontSize: 10,
+                      color: isDark ? '#cbd5e1' : '#475569',
+                      backgroundColor: labelBg,
+                      padding: [2, 6],
+                      borderRadius: 4
+                    },
+                    data: [{ yAxis: Number(avgPeriod.toFixed(2)) }]
+                  } : undefined
+                },
+                { name: 'Media mobile 7g', type: 'line', data: sma, smooth: true, symbol: 'none', lineStyle: { width: 3, color: THEME_PALETTE.accent }, itemStyle: { color: THEME_PALETTE.accent } },
+                trend ? { name: 'Trend lineare', type: 'line', data: trend.ysPred, symbol: 'none', lineStyle: { width: 2, type: 'dashed', color: THEME_PALETTE.squat }, itemStyle: { color: THEME_PALETTE.squat } } : null
+              ].filter(Boolean)
+            }, true);
+          }
+
+          // Volatilità settimanale: barra floating Min–Max + punto Media, etichette su tutte le colonne
+          const wkItems = weeklyWeightVolatility.value;
+          const wkLabels = wkItems.map(x => x.label);
+
+          const c2 = getOrInitChart('weeklyMinMax', weeklyMinMaxEl.value);
+          if (c2) {
+            c2.setOption({
+              ...buildChartBase({
+                isDark,
+                grid: { left: 16, right: 16, top: 48, bottom: wkItems.length > 8 ? 26 : 16 },
+                tooltip: {
+                  trigger: 'axis',
+                  formatter: (params) => {
+                    const idx = Array.isArray(params) && params[0] ? params[0].dataIndex : -1;
+                    const item = wkItems[idx];
+                    if (!item) return '';
+                    return `<div style="font-size:12px">
+                      <strong>Settimana ${item.label}</strong> (${formatDateIT(item.mondayIso)} – ${formatDateIT(item.sundayIso)})<br/>
+                      Max: <strong>${fmt(item.max, 2)} kg</strong><br/>
+                      Media: <strong>${fmt(item.avg, 2)} kg</strong><br/>
+                      Min: <strong>${fmt(item.min, 2)} kg</strong><br/>
+                      Escursione: <strong>${fmt(item.span, 2)} kg</strong> (${item.count} pesate)
+                    </div>`;
+                  }
+                }
+              }),
+              xAxis: {
+                type: 'category',
+                data: wkLabels,
+                axisLabel: {
+                  interval: 0,
+                  hideOverlap: false,
+                  rotate: wkItems.length > 8 ? 35 : 0,
+                  fontSize: 10
+                }
+              },
+              yAxis: {
+                type: 'value',
+                name: 'Peso (kg)',
+                nameTextStyle: { fontSize: 11, padding: [0, 0, 0, 8] },
+                scale: true,
+                axisLabel: { fontSize: 10, formatter: v => fmt(v, 1) }
+              },
+              series: [
+                {
+                  name: 'Escursione Min–Max',
+                  type: 'custom',
+                  itemStyle: { color: THEME_PALETTE.accent },
+                  renderItem: (params, api) => {
+                    const xIdx = api.value(0);
+                    const minV = api.value(1);
+                    const maxV = api.value(2);
+                    const highPt = api.coord([xIdx, maxV]);
+                    const lowPt = api.coord([xIdx, minV]);
+                    const bandW = api.size([1, 0])[0];
+                    const barW = Math.max(8, Math.min(24, bandW * 0.44));
+                    const rawH = lowPt[1] - highPt[1];
+                    const h = Math.max(4, rawH);
+                    const yTop = rawH < 4 ? (highPt[1] + lowPt[1]) / 2 - 2 : highPt[1];
+                    return {
+                      type: 'rect',
+                      shape: { x: highPt[0] - barW / 2, y: yTop, width: barW, height: h, r: 5 },
+                      style: {
+                        fill: hexToRgba(THEME_PALETTE.accent, isDark ? 0.30 : 0.22),
+                        stroke: THEME_PALETTE.accent,
+                        lineWidth: 1.5
+                      }
+                    };
+                  },
+                  encode: { x: 0, y: [1, 2] },
+                  data: wkItems.map((it, idx) => [idx, it.min, it.max])
+                },
+                {
+                  name: 'Media',
+                  type: 'scatter',
+                  symbol: 'circle',
+                  symbolSize: 9,
+                  z: 5,
+                  itemStyle: {
+                    color: '#0d9488',
+                    borderColor: isDark ? '#181b25' : '#ffffff',
+                    borderWidth: 2
+                  },
+                  data: wkItems.map(it => it.avg)
+                }
+              ]
+            }, true);
+          }
+        }
+
+        function renderCalorieCharts() {
+          const isDark = isDarkMode.value;
+          const labelBg = isDark ? 'rgba(24, 27, 37, 0.88)' : 'rgba(255, 255, 255, 0.90)';
+          const c = filteredCalories.value;
+          const labels = c.map(x => formatDateIT(x.date));
+
+          const c1 = getOrInitChart('kcalDaily', kcalDailyEl.value);
+          if (c1) {
+            c1.setOption({
+              ...buildChartBase({
+                isDark,
+                grid: { left: 16, right: 20, top: 50, bottom: 16 },
+                tooltip: {
+                  trigger: 'axis',
+                  formatter: (params) => {
+                    if (!Array.isArray(params) || !params.length) return '';
+                    const idx = params[0].dataIndex;
+                    const row = c[idx];
+                    const lines = params
+                      .filter(p => p.seriesName !== 'Target prot. (1,6–2,2 g/kg)')
+                      .map(p => `${p.marker} ${p.seriesName}: <strong>${fmtInt(p.value)} kcal</strong>`);
+                    const macroLine = row
+                      ? `<span style="color:${THEME_PALETTE.textSecondary}">Macro: P ${fmtInt(row.prot)} g · C ${fmtInt(row.carbs)} g · G ${fmtInt(row.fats)} g</span>`
+                      : '';
+                    return `<div style="font-size:12px"><strong>${params[0].axisValue}</strong><br/>${lines.join('<br/>')}${macroLine ? '<br/>' + macroLine : ''}</div>`;
+                  }
+                }
+              }),
+              xAxis: { type: 'category', data: labels, axisLabel: { fontSize: 11, hideOverlap: true } },
+              yAxis: {
+                type: 'value',
+                name: 'Energia (kcal)',
+                nameTextStyle: { fontSize: 11, padding: [0, 0, 0, 12] },
+                axisLabel: { fontSize: 11, formatter: v => fmtInt(v) }
+              },
+              series: [
+                {
+                  name: 'Proteine (4P)',
+                  type: 'bar',
+                  stack: 'macro',
+                  data: c.map(x => Math.round(x.prot * 4)),
+                  itemStyle: { color: THEME_PALETTE.accent }
+                },
+                {
+                  name: 'Carboidrati (4C)',
+                  type: 'bar',
+                  stack: 'macro',
+                  data: c.map(x => Math.round(x.carbs * 4)),
+                  itemStyle: { color: THEME_PALETTE.squat }
+                },
+                {
+                  name: 'Grassi (9G)',
+                  type: 'bar',
+                  stack: 'macro',
+                  data: c.map(x => Math.round(x.fats * 9)),
+                  itemStyle: { color: THEME_PALETTE.deadlift, borderRadius: [4, 4, 0, 0] }
+                },
+                {
+                  name: 'Calorie reg.',
+                  type: 'line',
+                  data: c.map(x => Math.round(x.kcal)),
+                  smooth: true,
+                  lineStyle: { width: 2.5, color: isDark ? '#f8fafc' : '#0f172a' },
+                  itemStyle: { color: isDark ? '#f8fafc' : '#0f172a' }
+                },
+                {
+                  name: 'Target prot. (1,6–2,2 g/kg)',
+                  type: 'line',
+                  data: c.map(() => Math.round(minProtKcal.value)),
+                  symbol: 'none',
+                  lineStyle: { opacity: 0, type: 'dashed', color: THEME_PALETTE.accent },
+                  itemStyle: { color: THEME_PALETTE.accent },
+                  tooltip: { show: false },
+                  markArea: {
+                    silent: true,
+                    itemStyle: { color: hexToRgba(THEME_PALETTE.accent, isDark ? 0.18 : 0.10) },
+                    data: [[{ yAxis: Math.round(minProtKcal.value) }, { yAxis: Math.round(maxProtKcal.value) }]]
+                  },
+                  markLine: {
+                    silent: true,
+                    symbol: 'none',
+                    lineStyle: { color: THEME_PALETTE.accent, type: 'dashed', width: 1.3 },
+                    data: [
+                      {
+                        yAxis: Math.round(minProtKcal.value),
+                        label: {
+                          position: 'insideEndBottom',
+                          formatter: () => `Min 1,6 g/kg (${Math.round(minProtG.value)} g)`,
+                          fontSize: 10,
+                          fontWeight: 600,
+                          color: isDark ? THEME_PALETTE.accentDarkText : THEME_PALETTE.accentStrong,
+                          backgroundColor: labelBg,
+                          padding: [2, 6],
+                          borderRadius: 4
+                        }
+                      },
+                      {
+                        yAxis: Math.round(maxProtKcal.value),
+                        label: {
+                          position: 'insideEndTop',
+                          formatter: () => `Max 2,2 g/kg (${Math.round(maxProtG.value)} g)`,
+                          fontSize: 10,
+                          fontWeight: 600,
+                          color: isDark ? THEME_PALETTE.accentDarkText : THEME_PALETTE.accentStrong,
+                          backgroundColor: labelBg,
+                          padding: [2, 6],
+                          borderRadius: 4
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }, true);
+          }
+
+          // Donut macro: % dentro le fette (mai etichette esterne troncate) + grammi in legenda
+          const ms = macroSummary.value;
+          const gramsByName = {
+            'Proteine': ms.protG,
+            'Carboidrati': ms.carbsG,
+            'Grassi': ms.fatsG
+          };
+          const c2 = getOrInitChart('macrosAvg', macrosAvgEl.value);
+          if (c2) {
+            c2.setOption({
+              backgroundColor: 'transparent',
+              textStyle: { fontFamily: 'Inter, system-ui, -apple-system, sans-serif' },
+              tooltip: {
+                confine: true,
+                trigger: 'item',
+                formatter: (p) => {
+                  const g = gramsByName[p.name] ?? 0;
+                  return `<div style="font-size:12px">
+                    ${p.marker} <strong>${p.name}</strong><br/>
+                    Media: <strong>${fmtInt(g)} g/g</strong> · <strong>${fmtInt(p.value)} kcal</strong> (${fmt(p.percent, 1)}%)
+                  </div>`;
+                }
+              },
+              legend: {
+                bottom: 0,
+                left: 'center',
+                orient: 'horizontal',
+                textStyle: { fontSize: 11, color: isDark ? '#cbd5e1' : '#334155' },
+                formatter: (name) => `${name}: ${fmtInt(gramsByName[name] ?? 0)} g`
+              },
+              series: [{
+                type: 'pie',
+                radius: ['44%', '74%'],
+                center: ['50%', '43%'],
+                avoidLabelOverlap: true,
+                label: {
+                  show: true,
+                  position: 'inside',
+                  formatter: (p) => p.percent >= 7 ? `${Math.round(p.percent)}%` : '',
+                  fontSize: 12,
+                  fontWeight: 'bold',
+                  color: '#ffffff'
+                },
+                labelLine: { show: false },
+                itemStyle: { borderRadius: 6, borderWidth: 2, borderColor: isDark ? '#181b25' : '#ffffff' },
+                data: [
+                  { name: 'Proteine', value: ms.protKcal, itemStyle: { color: THEME_PALETTE.accent } },
+                  { name: 'Carboidrati', value: ms.carbsKcal, itemStyle: { color: THEME_PALETTE.squat } },
+                  { name: 'Grassi', value: ms.fatsKcal, itemStyle: { color: THEME_PALETTE.deadlift } }
+                ]
+              }]
+            }, true);
+          }
+        }
+
+        function renderForzaCharts() {
+          const isDark = isDarkMode.value;
+          const labelBg = isDark ? 'rgba(24, 27, 37, 0.88)' : 'rgba(255, 255, 255, 0.90)';
+          const liftsToShow = selectedLiftFilter.value === 'Tutte' ? mainLifts : [selectedLiftFilter.value];
+
+          // 1. Grafico principale: Progressione e1RM nel tempo (Singole alzate | Totale SBD)
+          const cProg = getOrInitChart('e1rmProgressionChart', e1rmProgressionChartEl.value);
+          if (cProg) {
+            if (e1rmViewMode.value === 'lifts') {
+              const byLift = e1rmProgression.value.byLift;
+              const allVals = [];
+              liftsToShow.forEach(l => {
+                (byLift[l] || []).forEach(p => allVals.push(p.e1rm));
+                const tVal = Number(tested1RMs.value[l]) || 0;
+                if (tVal > 0) allVals.push(tVal);
+              });
+              const yMin = allVals.length ? Math.floor((Math.min(...allVals) - 6) / 5) * 5 : 40;
+              const yMax = allVals.length ? Math.ceil((Math.max(...allVals) + 8) / 5) * 5 : 200;
+
+              cProg.setOption({
+                ...buildChartBase({
+                  isDark,
+                  grid: { left: 16, right: 22, top: 48, bottom: 18 },
+                  tooltip: {
+                    trigger: 'axis',
+                    formatter: (params) => {
+                      const arr = Array.isArray(params) ? params : [params];
+                      const valid = arr.filter(p => p.data?.meta);
+                      if (!valid.length) return '';
+                      const dIso = valid[0].data.meta.date;
+                      const rowsHtml = valid.map(p => {
+                        const m = p.data.meta;
+                        const tested = Number(tested1RMs.value[m.exercise]) || 0;
+                        const diffTxt = tested > 0
+                          ? ` (${m.e1rm >= tested ? '+' : ''}${fmt(m.e1rm - tested, 1)} vs testato)`
+                          : '';
+                        return `${p.marker} <strong>${m.exercise}</strong>: e1RM <strong>${fmt(m.e1rm, 1)} kg</strong>${diffTxt}<br/>
+                          <span style="padding-left:14px;color:${THEME_PALETTE.textSecondary}">Top set: ${fmtSmart(m.topWeight, 1)} kg × ${m.topReps} rip (${m.totalSets} serie)</span>`;
+                      });
+                      return `<div style="font-size:12px"><strong>${formatDateIT(dIso, true)}</strong><br/>${rowsHtml.join('<br/>')}</div>`;
+                    }
+                  }
+                }),
+                xAxis: {
+                  type: 'time',
+                  axisLabel: {
+                    fontSize: 11,
+                    hideOverlap: true,
+                    formatter: (val) => formatDateIT(new Date(val).toISOString().slice(0, 10))
+                  }
+                },
+                yAxis: {
+                  type: 'value',
+                  name: 'e1RM (kg)',
+                  nameTextStyle: { fontSize: 11, padding: [0, 0, 0, 8] },
+                  min: Math.max(0, yMin),
+                  max: yMax,
+                  axisLabel: { fontSize: 11, formatter: v => fmtSmart(v, 0) }
+                },
+                series: liftsToShow.map(lift => {
+                  const pts = byLift[lift] || [];
+                  const tested = Number(tested1RMs.value[lift]) || 0;
+                  return {
+                    name: lift,
+                    type: 'line',
+                    smooth: 0.2,
+                    symbol: 'circle',
+                    symbolSize: 7,
+                    lineStyle: { width: 2.5, color: liftColors[lift] },
+                    itemStyle: { color: liftColors[lift] },
+                    data: pts.map(p => ({ value: [p.date, p.e1rm], meta: p })),
+                    markLine: tested > 0 ? {
+                      silent: true,
+                      symbol: 'none',
+                      lineStyle: { color: liftColors[lift], type: 'dashed', width: 1.4, opacity: 0.85 },
+                      label: {
+                        position: 'insideEndTop',
+                        formatter: () => `${lift.split(' ')[0]} 1RM testato: ${fmtSmart(tested, 1)} kg`,
+                        fontSize: 10,
+                        fontWeight: 600,
+                        color: liftColors[lift],
+                        backgroundColor: labelBg,
+                        padding: [2, 6],
+                        borderRadius: 4
+                      },
+                      data: [{ yAxis: tested }]
+                    } : undefined
+                  };
+                })
+              }, true);
+            } else {
+              const totPts = e1rmProgression.value.sbdTotal;
+              const totTested = totalTested1RM.value;
+              const allVals = totPts.map(p => p.totalE1rm);
+              if (totTested > 0) allVals.push(totTested);
+              const yMin = allVals.length ? Math.floor((Math.min(...allVals) - 10) / 5) * 5 : 250;
+              const yMax = allVals.length ? Math.ceil((Math.max(...allVals) + 12) / 5) * 5 : 450;
+
+              cProg.setOption({
+                ...buildChartBase({
+                  isDark,
+                  grid: { left: 16, right: 22, top: 48, bottom: 18 },
+                  tooltip: {
+                    trigger: 'axis',
+                    formatter: (params) => {
+                      const arr = Array.isArray(params) ? params : [params];
+                      const m = arr[0]?.data?.meta;
+                      if (!m) return '';
+                      const diff = totTested > 0 ? m.totalE1rm - totTested : null;
+                      return `<div style="font-size:12px">
+                        <strong>${formatDateIT(m.date, true)}</strong><br/>
+                        Totale SBD (e1RM): <strong>${fmt(m.totalE1rm, 1)} kg</strong>${diff !== null ? ` (${diff >= 0 ? '+' : ''}${fmt(diff, 1)} kg vs testato)` : ''}<br/>
+                        <span style="color:${liftColors['Squat']}">●</span> Squat: <strong>${fmt(m.breakdown['Squat'], 1)} kg</strong> ·
+                        <span style="color:${liftColors['Panca piana']}">●</span> Panca: <strong>${fmt(m.breakdown['Panca piana'], 1)} kg</strong> ·
+                        <span style="color:${liftColors['Stacco da terra']}">●</span> Stacco: <strong>${fmt(m.breakdown['Stacco da terra'], 1)} kg</strong>
+                      </div>`;
+                    }
+                  }
+                }),
+                xAxis: {
+                  type: 'time',
+                  axisLabel: {
+                    fontSize: 11,
+                    hideOverlap: true,
+                    formatter: (val) => formatDateIT(new Date(val).toISOString().slice(0, 10))
+                  }
+                },
+                yAxis: {
+                  type: 'value',
+                  name: 'Totale SBD (kg)',
+                  nameTextStyle: { fontSize: 11, padding: [0, 0, 0, 12] },
+                  min: Math.max(0, yMin),
+                  max: yMax,
+                  axisLabel: { fontSize: 11, formatter: v => fmtSmart(v, 0) }
+                },
+                series: [{
+                  name: 'Totale SBD (e1RM)',
+                  type: 'line',
+                  smooth: 0.2,
+                  symbol: 'circle',
+                  symbolSize: 7,
+                  lineStyle: { width: 3, color: THEME_PALETTE.accent },
+                  itemStyle: { color: THEME_PALETTE.accent },
+                  areaStyle: { color: hexToRgba(THEME_PALETTE.accent, isDark ? 0.16 : 0.08) },
+                  data: totPts.map(p => ({ value: [p.date, p.totalE1rm], meta: p })),
+                  markLine: totTested > 0 ? {
+                    silent: true,
+                    symbol: 'none',
+                    lineStyle: { color: THEME_PALETTE.accent, type: 'dashed', width: 1.5 },
+                    label: {
+                      position: 'insideEndTop',
+                      formatter: () => `Totale 1RM testato: ${fmtSmart(totTested, 1)} kg`,
+                      fontSize: 10,
+                      fontWeight: 600,
+                      color: isDark ? THEME_PALETTE.accentDarkText : THEME_PALETTE.accentStrong,
+                      backgroundColor: labelBg,
+                      padding: [2, 6],
+                      borderRadius: 4
+                    },
+                    data: [{ yAxis: totTested }]
+                  } : undefined
+                }]
+              }, true);
+            }
+          }
+
+          // 2. Volume settimanale impilato in tonnellate (settimane ISO)
+          const wkVol = weeklyVolume.value;
+          const volSeriesList = [...liftsToShow];
+          const showOther = selectedLiftFilter.value === 'Tutte' && includeOtherVolume.value;
+          if (showOther) volSeriesList.push('Altro');
+
+          const cVol = getOrInitChart('weeklyVolumeChart', weeklyVolumeChartEl.value);
+          if (cVol) {
+            cVol.setOption({
+              ...buildChartBase({
+                isDark,
+                grid: { left: 16, right: 18, top: 48, bottom: wkVol.length > 9 ? 26 : 18 },
+                tooltip: {
+                  trigger: 'axis',
+                  formatter: (params) => {
+                    if (!Array.isArray(params) || !params.length) return '';
+                    const idx = params[0].dataIndex;
+                    const w = wkVol[idx];
+                    if (!w) return '';
+                    let sumTons = 0;
+                    const rows = params.map(p => {
+                      const val = Number(p.value) || 0;
+                      sumTons += val;
+                      return `${p.marker} ${p.seriesName}: <strong>${fmt(val, 2)} t</strong> (${fmtInt(val * 1000)} kg)`;
+                    });
+                    return `<div style="font-size:12px">
+                      <strong>Settimana ISO ${w.label}</strong> (${formatDateIT(w.mondayIso)} – ${formatDateIT(w.sundayIso)})<br/>
+                      ${rows.join('<br/>')}<br/>
+                      <span style="border-top:1px solid #cbd5e1;display:inline-block;margin-top:3px;padding-top:2px">
+                        Totale: <strong>${fmt(sumTons, 2)} t</strong> (${fmtInt(sumTons * 1000)} kg)
+                      </span>
+                    </div>`;
+                  }
+                }
+              }),
+              xAxis: {
+                type: 'category',
+                data: wkVol.map(w => w.label),
+                axisLabel: {
+                  interval: wkVol.length <= 18 ? 0 : 'auto',
+                  rotate: wkVol.length > 9 ? 35 : 0,
+                  fontSize: 10
+                }
+              },
+              yAxis: {
+                type: 'value',
+                name: 'Tonnellaggio (t)',
+                nameTextStyle: { fontSize: 11, padding: [0, 0, 0, 14] },
+                axisLabel: { fontSize: 11, formatter: v => `${fmtSmart(v, 1)} t` }
+              },
+              series: volSeriesList.map((name, sIdx) => {
+                const isLast = sIdx === volSeriesList.length - 1;
+                const color = name === 'Altro' ? '#94a3b8' : liftColors[name];
+                return {
+                  name,
+                  type: 'bar',
+                  stack: 'vol',
+                  barMaxWidth: 34,
+                  itemStyle: {
+                    color,
+                    borderRadius: isLast ? [5, 5, 0, 0] : [0, 0, 0, 0]
+                  },
+                  data: wkVol.map(w => Number((w[name] || 0).toFixed(3)))
+                };
+              })
+            }, true);
+          }
+
+          // 3. Scatter Carico (% 1RM testato) vs Ripetizioni (dimensione fissa + jitter ±0,24 + linee guida 70/80/90/100%)
+          const ptsByLift = loadRepsPoints.value;
+          const allPts = liftsToShow.flatMap(l => ptsByLift[l] || []);
+          const allReps = allPts.map(p => p.meta.reps);
+          const allPcts = allPts.map(p => p.meta.pct1RM);
+          const minRep = allReps.length ? Math.max(0.4, Math.min(...allReps) - 0.6) : 0.5;
+          const maxRep = allReps.length ? Math.max(...allReps) + 0.6 : 10.5;
+          const minPct = allPcts.length ? Math.min(62, Math.floor((Math.min(...allPcts) - 4) / 5) * 5) : 55;
+          const maxPct = allPcts.length ? Math.max(105, Math.ceil((Math.max(...allPcts) + 4) / 5) * 5) : 105;
+
+          const guideLines = [70, 80, 90, 100].map(pct => ({
+            yAxis: pct,
+            lineStyle: {
+              color: pct === 100 ? '#ef4444' : (isDark ? '#475569' : '#94a3b8'),
+              type: 'dashed',
+              width: pct === 100 ? 1.4 : 1
+            },
+            label: {
+              position: 'insideEndTop',
+              formatter: `${pct}%`,
+              fontSize: 10,
+              fontWeight: pct === 100 ? 700 : 500,
+              color: pct === 100 ? '#ef4444' : (isDark ? '#94a3b8' : '#64748b'),
+              backgroundColor: labelBg,
+              padding: [1, 4],
+              borderRadius: 3
+            }
+          }));
+
+          const cScatter = getOrInitChart('loadRepsChart', loadRepsChartEl.value);
+          if (cScatter) {
+            cScatter.setOption({
+              ...buildChartBase({
+                isDark,
+                grid: { left: 18, right: 20, top: 48, bottom: 34 },
+                tooltip: {
+                  trigger: 'item',
+                  formatter: (p) => {
+                    const d = p.data?.meta;
+                    if (!d) return '';
+                    const rpeTxt = d.rpe !== null && d.rpe !== undefined ? ` · RPE ${fmtSmart(d.rpe, 1)}` : '';
+                    return `<div style="font-size:12px">
+                      <strong>${d.exercise}</strong> · ${formatDateIT(d.date, true)} (Serie #${d.setNumber || 1})<br/>
+                      Carico: <strong>${fmtSmart(d.weight, 1)} kg × ${d.reps} rip</strong>${rpeTxt}<br/>
+                      Intensità: <strong>${fmt(d.pct1RM, 1)}%</strong> del 1RM testato (${fmtSmart(d.tested1RM, 1)} kg)<br/>
+                      e1RM serie: <strong>${fmt(d.e1rm, 1)} kg</strong>
+                    </div>`;
+                  }
+                }
+              }),
+              xAxis: {
+                type: 'value',
+                name: 'Ripetizioni per serie',
+                nameLocation: 'middle',
+                nameGap: 26,
+                nameTextStyle: { fontSize: 11, fontWeight: 600 },
+                min: minRep,
+                max: maxRep,
+                minInterval: 1,
+                axisLabel: {
+                  fontSize: 11,
+                  formatter: (v) => Number.isInteger(v) && v >= 1 ? String(v) : ''
+                }
+              },
+              yAxis: {
+                type: 'value',
+                name: 'Intensità (% 1RM testato)',
+                nameTextStyle: { fontSize: 11, padding: [0, 0, 0, 26] },
+                min: minPct,
+                max: maxPct,
+                axisLabel: { fontSize: 11, formatter: v => `${fmtSmart(v, 0)}%` }
+              },
+              series: liftsToShow.map((lift, idx) => ({
+                name: lift,
+                type: 'scatter',
+                symbolSize: 11,
+                itemStyle: {
+                  color: hexToRgba(liftColors[lift], 0.58),
+                  borderColor: liftColors[lift],
+                  borderWidth: 1.4
+                },
+                emphasis: {
+                  scale: 1.3,
+                  itemStyle: {
+                    color: hexToRgba(liftColors[lift], 0.9),
+                    borderColor: liftColors[lift],
+                    borderWidth: 2
+                  }
+                },
+                data: ptsByLift[lift] || [],
+                markLine: idx === 0 ? {
+                  silent: true,
+                  symbol: 'none',
+                  data: guideLines
+                } : undefined
+              }))
+            }, true);
+          }
+        }
+
+        function renderRecuperoCharts() {
+          if (!hasRecoveryData.value) {
+            disposeChart('hrvChart');
+            disposeChart('restingHrChart');
+            return;
+          }
+          const isDark = isDarkMode.value;
+          const labelBg = isDark ? 'rgba(24, 27, 37, 0.88)' : 'rgba(255, 255, 255, 0.90)';
+          const cd = recoveryChartData.value;
+          const band = recoveryKpis.value.hrvBand30d;
+
+          // 1. Grafico HRV: punti giornalieri tenui + media mobile 7g in accento blu + banda 30g (Media ± 1 DS)
+          const cHrv = getOrInitChart('hrvChart', hrvChartEl.value);
+          if (cHrv) {
+            const hrvSeries = [
+              {
+                name: 'HRV giornaliera',
+                type: 'scatter',
+                symbolSize: 6,
+                itemStyle: {
+                  color: isDark ? 'rgba(148, 163, 184, 0.55)' : 'rgba(100, 116, 139, 0.52)'
+                },
+                data: cd.rows.map(r => r.dailyHrv)
+              },
+              {
+                name: 'Media mobile 7g',
+                type: 'line',
+                connectNulls: false,
+                smooth: true,
+                symbol: 'none',
+                z: 4,
+                lineStyle: { width: 3, color: THEME_PALETTE.accent },
+                itemStyle: { color: THEME_PALETTE.accent },
+                data: cd.rows.map(r => r.sma7Hrv)
+              }
+            ];
+
+            if (band && cd.rows.length) {
+              hrvSeries.push({
+                name: `Banda ${recoveryConstants.longWindowLabel} (Media ± 1 DS)`,
+                type: 'line',
+                data: cd.rows.map(() => band.mean),
+                symbol: 'none',
+                lineStyle: { opacity: 0, type: 'dashed', color: THEME_PALETTE.accent },
+                itemStyle: { color: THEME_PALETTE.accent },
+                tooltip: { show: false },
+                markArea: {
+                  silent: true,
+                  itemStyle: { color: hexToRgba(THEME_PALETTE.accent, isDark ? 0.15 : 0.09) },
+                  data: [[{ yAxis: band.low }, { yAxis: band.high }]]
+                },
+                markLine: {
+                  silent: true,
+                  symbol: 'none',
+                  lineStyle: { color: THEME_PALETTE.accent, type: 'dashed', width: 1.1, opacity: 0.65 },
+                  data: [
+                    {
+                      yAxis: band.low,
+                      label: {
+                        position: 'insideEndBottom',
+                        formatter: () => `−1 DS: ${fmt(band.low, 0)} ms`,
+                        fontSize: 10,
+                        fontWeight: 600,
+                        color: isDark ? THEME_PALETTE.accentDarkText : THEME_PALETTE.accentStrong,
+                        backgroundColor: labelBg,
+                        padding: [2, 5],
+                        borderRadius: 4
+                      }
+                    },
+                    {
+                      yAxis: band.high,
+                      label: {
+                        position: 'insideEndTop',
+                        formatter: () => `+1 DS: ${fmt(band.high, 0)} ms`,
+                        fontSize: 10,
+                        fontWeight: 600,
+                        color: isDark ? THEME_PALETTE.accentDarkText : THEME_PALETTE.accentStrong,
+                        backgroundColor: labelBg,
+                        padding: [2, 5],
+                        borderRadius: 4
+                      }
+                    }
+                  ]
+                }
+              });
+            }
+
+            cHrv.setOption({
+              ...buildChartBase({
+                isDark,
+                grid: { left: 16, right: 20, top: 48, bottom: 16 },
+                tooltip: {
+                  trigger: 'axis',
+                  formatter: (params) => {
+                    if (!Array.isArray(params) || !params.length) return '';
+                    const idx = params[0].dataIndex;
+                    const r = cd.rows[idx];
+                    if (!r) return '';
+                    if (!r.isValid) {
+                      const note = r.excludedSteps !== null
+                        ? `Dato escluso (Passi: ${fmtInt(r.excludedSteps)} &lt; ${fmtInt(recoveryConstants.minSteps)})`
+                        : 'Nessun dato registrato';
+                      return `<div style="font-size:12px"><strong>${formatDateIT(r.date, true)}</strong><br/><span style="color:${THEME_PALETTE.textSecondary}">${note}</span></div>`;
+                    }
+                    const dailyTxt = r.dailyHrv !== null ? `<strong>${fmtInt(r.dailyHrv)} ms</strong>` : '—';
+                    const smaTxt = r.sma7Hrv !== null ? `<strong>${fmt(r.sma7Hrv, 1)} ms</strong>` : '—';
+                    return `<div style="font-size:12px">
+                      <strong>${formatDateIT(r.date, true)}</strong><br/>
+                      HRV giorno: ${dailyTxt}<br/>
+                      Media mobile 7g: ${smaTxt}
+                    </div>`;
+                  }
+                }
+              }),
+              xAxis: { type: 'category', data: cd.labels, axisLabel: { fontSize: 11, hideOverlap: true } },
+              yAxis: {
+                type: 'value',
+                name: 'HRV (ms)',
+                nameTextStyle: { fontSize: 11, padding: [0, 0, 0, 8] },
+                min: cd.hrvYMin,
+                max: cd.hrvYMax,
+                axisLabel: { fontSize: 11, formatter: v => fmtInt(v) }
+              },
+              series: hrvSeries
+            }, true);
+          }
+
+          // 2. Grafico FC riposo: linea giornaliera tenue + media mobile 7g in accento blu, scala Y adattata
+          const cHr = getOrInitChart('restingHrChart', restingHrChartEl.value);
+          if (cHr) {
+            cHr.setOption({
+              ...buildChartBase({
+                isDark,
+                grid: { left: 16, right: 20, top: 48, bottom: 16 },
+                tooltip: {
+                  trigger: 'axis',
+                  formatter: (params) => {
+                    if (!Array.isArray(params) || !params.length) return '';
+                    const idx = params[0].dataIndex;
+                    const r = cd.rows[idx];
+                    if (!r) return '';
+                    if (!r.isValid) {
+                      const note = r.excludedSteps !== null
+                        ? `Dato escluso (Passi: ${fmtInt(r.excludedSteps)} &lt; ${fmtInt(recoveryConstants.minSteps)})`
+                        : 'Nessun dato registrato';
+                      return `<div style="font-size:12px"><strong>${formatDateIT(r.date, true)}</strong><br/><span style="color:${THEME_PALETTE.textSecondary}">${note}</span></div>`;
+                    }
+                    const dailyTxt = r.dailyHr !== null ? `<strong>${fmtInt(r.dailyHr)} bpm</strong>` : '—';
+                    const smaTxt = r.sma7Hr !== null ? `<strong>${fmt(r.sma7Hr, 1)} bpm</strong>` : '—';
+                    return `<div style="font-size:12px">
+                      <strong>${formatDateIT(r.date, true)}</strong><br/>
+                      FC riposo giorno: ${dailyTxt}<br/>
+                      Media mobile 7g: ${smaTxt}
+                    </div>`;
+                  }
+                }
+              }),
+              xAxis: { type: 'category', data: cd.labels, axisLabel: { fontSize: 11, hideOverlap: true } },
+              yAxis: {
+                type: 'value',
+                name: 'FC riposo (bpm)',
+                nameTextStyle: { fontSize: 11, padding: [0, 0, 0, 18] },
+                min: cd.hrYMin,
+                max: cd.hrYMax,
+                axisLabel: { fontSize: 11, formatter: v => fmtInt(v) }
+              },
+              series: [
+                {
+                  name: 'FC riposo giornaliera',
+                  type: 'line',
+                  connectNulls: false,
+                  smooth: false,
+                  symbolSize: 5,
+                  lineStyle: { width: 1.5, color: '#94a3b8' },
+                  itemStyle: { color: '#64748b' },
+                  data: cd.rows.map(r => r.dailyHr)
+                },
+                {
+                  name: 'Media mobile 7g',
+                  type: 'line',
+                  connectNulls: false,
+                  smooth: true,
+                  symbol: 'none',
+                  z: 4,
+                  lineStyle: { width: 3, color: THEME_PALETTE.accent },
+                  itemStyle: { color: THEME_PALETTE.accent },
+                  data: cd.rows.map(r => r.sma7Hr)
+                }
+              ]
+            }, true);
+          }
+        }
+
+        function renderActiveTabCharts() {
+          if (activeTab.value === 'peso') renderPesoCharts();
+          else if (activeTab.value === 'calorie') renderCalorieCharts();
+          else if (activeTab.value === 'forza') renderForzaCharts();
+          else if (activeTab.value === 'recupero') renderRecuperoCharts();
+          setTimeout(resizeAllCharts, 40);
+        }
+
+        watch(
+          [activeTab, selectedRange, selectedLiftFilter, e1rmViewMode, includeOtherVolume, weighingsData, caloriesData, liftsData, rawRecoveryData, tested1RMs],
+          () => { nextTick(() => renderActiveTabCharts()); },
+          { deep: true }
+        );
+
+        function onKeydown(e) {
+          if (e.key === 'Escape') {
+            if (activeKpiInfo.value) activeKpiInfo.value = null;
+            else if (activeChartInfo.value) activeChartInfo.value = null;
+            else if (isTokenModalOpen.value) isTokenModalOpen.value = false;
+            else if (isGoalModalOpen.value) isGoalModalOpen.value = false;
+            else if (fullscreenChart.value) closeFullscreenChart();
+          }
+        }
+
+        onMounted(() => {
+          window.addEventListener('resize', resizeAllCharts);
+          window.addEventListener('keydown', onKeydown);
+          nextTick(() => renderActiveTabCharts());
+          syncAll();
+        });
+        onBeforeUnmount(() => {
+          window.removeEventListener('resize', resizeAllCharts);
+          window.removeEventListener('keydown', onKeydown);
+          Object.keys(charts).forEach(disposeChart);
+        });
+
+        return {
+          timeRanges, mainLifts, liftFilterOptions, liftColors, tabs,
+          selectedRange, activeTab, selectedLiftFilter, activeRangeLabel,
+          e1rmViewMode, includeOtherVolume,
+          isDarkMode, toggleTheme,
+          goalOptions, isGoalModalOpen, selectedGoal, activeGoalConfig, selectGoal,
+          fixedWindowWeightTrend, weightTrendStatus, weightTrendCurrentMarker, weightTrendTargetText,
+          tested1RMs, saveTested1RMs, totalTested1RM,
+          bmStatus, ptStatus, isSyncing, syncAll,
+          apiToken, isTokenModalOpen, tokenInput, showTokenPlain, openTokenModal, saveApiToken, removeApiToken,
+          filteredWeighings, filteredLifts, recentLiftsTable, kpis,
+          weightStats, calorieCoverageNote,
+          recoveryConstants, hasRecoveryData, recoveryKpis, recoveryChartData,
+          minProtG, maxProtG, minProtKcal, maxProtKcal,
+          activeKpiInfo, openKpiInfo, activeChartInfo, openChartInfo,
+          fullscreenChart, toggleFullscreenChart, closeFullscreenChart,
+          weightTrendEl, weeklyMinMaxEl, kcalDailyEl, macrosAvgEl,
+          e1rmProgressionChartEl, weeklyVolumeChartEl, loadRepsChartEl,
+          hrvChartEl, restingHrChartEl,
+          fmt, fmtSmart, fmtInt, formatDateIT
+        };
+      }
+    }).mount('#app');
+  </script>
+</body>
+</html>
